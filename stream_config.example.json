@@ -1,0 +1,300 @@
+{
+  "version": 2,
+  "cols": 4,
+  "rows": 2,
+  "active_page": "live",
+  "server": {
+    "port": 5000,
+    "allow_lan": true
+  },
+  "obs": {
+    "host": "127.0.0.1",
+    "port": 4455,
+    "enabled": true,
+    "auto_start": true
+  },
+  "pages": {
+    "live": {
+      "title": "Stream",
+      "buttons": {
+        "0": {
+          "label": "LIVE START/STOP",
+          "color": "#dc2626",
+          "mode": "obs",
+          "obs_action": "stream_toggle",
+          "confirm": true
+        },
+        "1": {
+          "label": "REC START/STOP",
+          "color": "#ea580c",
+          "mode": "obs",
+          "obs_action": "record_toggle",
+          "confirm": true
+        },
+        "2": {
+          "label": "OBS: JÁTÉK",
+          "color": "#3e63dd",
+          "mode": "obs",
+          "obs_action": "scene",
+          "scene": "Játék"
+        },
+        "3": {
+          "label": "OBS: CHAT",
+          "color": "#30a46c",
+          "mode": "obs",
+          "obs_action": "scene",
+          "scene": "Chat"
+        },
+        "4": {
+          "label": "MIC NÉMÍT",
+          "color": "#e5484d",
+          "mode": "obs",
+          "obs_action": "mute_toggle",
+          "input_name": "Mic/Aux"
+        },
+        "5": {
+          "label": "REPLAY MENTÉS",
+          "color": "#f59e0b",
+          "mode": "obs",
+          "obs_action": "replay_save"
+        },
+        "6": {
+          "label": "HANGERŐ -",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumedown"
+          ]
+        },
+        "7": {
+          "label": "HANGERŐ +",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumeup"
+          ]
+        }
+      }
+    },
+    "media": {
+      "title": "Audio",
+      "buttons": {
+        "0": {
+          "label": "MÉDIA PLAY",
+          "color": "#8b5cf6",
+          "mode": "keys",
+          "keys": [
+            "playpause"
+          ]
+        },
+        "1": {
+          "label": "ELŐZŐ",
+          "color": "#6366f1",
+          "mode": "keys",
+          "keys": [
+            "prevtrack"
+          ]
+        },
+        "2": {
+          "label": "KÖVETKEZŐ",
+          "color": "#6366f1",
+          "mode": "keys",
+          "keys": [
+            "nexttrack"
+          ]
+        },
+        "3": {
+          "label": "NÉMÍTÁS",
+          "color": "#e5484d",
+          "mode": "keys",
+          "keys": [
+            "volumemute"
+          ]
+        },
+        "4": {
+          "label": "KLIP (ALT+F10)",
+          "color": "#f59e0b",
+          "mode": "keys",
+          "keys": [
+            "alt",
+            "f10"
+          ]
+        },
+        "5": {
+          "label": "OBS: BRB",
+          "color": "#eab308",
+          "mode": "obs",
+          "obs_action": "scene",
+          "scene": "BRB"
+        },
+        "6": {
+          "label": "HANGERŐ -",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumedown"
+          ]
+        },
+        "7": {
+          "label": "HANGERŐ +",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumeup"
+          ]
+        }
+      }
+    },
+    "quick": {
+      "title": "Gyorsgombok",
+      "buttons": {
+        "0": {
+          "label": "MIC NÉMÍT",
+          "color": "#e5484d",
+          "mode": "keys",
+          "keys": [
+            "ctrl",
+            "shift",
+            "m"
+          ]
+        },
+        "1": {
+          "label": "OBS: JÁTÉK",
+          "color": "#3e63dd",
+          "mode": "keys",
+          "keys": [
+            "ctrl",
+            "alt",
+            "1"
+          ]
+        },
+        "2": {
+          "label": "OBS: CHAT",
+          "color": "#30a46c",
+          "mode": "keys",
+          "keys": [
+            "ctrl",
+            "alt",
+            "2"
+          ]
+        },
+        "3": {
+          "label": "KLIP MENTÉS",
+          "color": "#f59e0b",
+          "mode": "keys",
+          "keys": [
+            "alt",
+            "f10"
+          ]
+        },
+        "4": {
+          "label": "MÉDIA PLAY",
+          "color": "#8b5cf6",
+          "mode": "keys",
+          "keys": [
+            "playpause"
+          ]
+        },
+        "5": {
+          "label": "HANGERŐ -",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumedown"
+          ]
+        },
+        "6": {
+          "label": "HANGERŐ +",
+          "color": "#52525b",
+          "mode": "keys",
+          "keys": [
+            "volumeup"
+          ]
+        },
+        "7": {
+          "label": "ZÁROLÁS",
+          "color": "#27272a",
+          "mode": "keys",
+          "keys": [
+            "win",
+            "l"
+          ],
+          "confirm": true
+        }
+      }
+    },
+    "tools": {
+      "title": "Eszközök",
+      "buttons": {
+        "0": {
+          "label": "JEGYZETTÖMB",
+          "color": "#0ea5e9",
+          "mode": "shell",
+          "cmd_key": "notepad"
+        },
+        "1": {
+          "label": "SZÁMOLÓGÉP",
+          "color": "#10b981",
+          "mode": "shell",
+          "cmd_key": "calc"
+        },
+        "2": {
+          "label": "INTÉZŐ",
+          "color": "#eab308",
+          "mode": "shell",
+          "cmd_key": "explorer"
+        },
+        "3": {
+          "label": "WEBHOOK",
+          "color": "#ec4899",
+          "mode": "webhook",
+          "url": "http://127.0.0.1:8123/api/events/deck",
+          "method": "POST",
+          "secret_ref": "ha_main"
+        },
+        "4": {
+          "label": "GITHUB",
+          "color": "#6366f1",
+          "mode": "url",
+          "url": "https://github.com"
+        },
+        "5": {
+          "label": "NÉMÍTÁS",
+          "color": "#71717a",
+          "mode": "keys",
+          "keys": [
+            "volumemute"
+          ]
+        },
+        "6": {
+          "label": "KÖVETKEZŐ",
+          "color": "#71717a",
+          "mode": "keys",
+          "keys": [
+            "nexttrack"
+          ]
+        },
+        "7": {
+          "label": "ELŐZŐ",
+          "color": "#71717a",
+          "mode": "keys",
+          "keys": [
+            "prevtrack"
+          ]
+        }
+      }
+    }
+  },
+  "theme": {
+    "preset": "dark",
+    "background": "#07090f",
+    "stage": "#0b0d12",
+    "tile": "#171c28",
+    "accent": "#3e63dd",
+    "text": "#f3f6fc",
+    "radius": 16,
+    "icon_size": 36,
+    "label_size": 19
+  },
+  "language": "auto"
+}

@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Stream Deck OBS</title>
+<style>
+  :root{--bg:#07090f;--stage:#0b0d12;--bar:#121620;--tile:#171c28;--tile2:#1b2233;--border:#283042;--text:#f3f6fc;--muted:#8b9bb4;--accent:#3e63dd;--ok:#30a46c;--bad:#e5484d;--warn:#f59e0b;--radius:16px;--icon-size:36px;--label-size:19px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07090f;background:var(--bg);color:#f3f6fc;color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none;touch-action:none}
+  #viewport{position:fixed;top:0;right:0;bottom:0;left:0;overflow:hidden}
+  #stage{position:absolute;left:50%;top:50%;width:960px;height:540px;transform:translate(-50%,-50%) scale(.5);transform-origin:center center;background:#0b0d12;background:var(--stage);border:1px solid #26314a;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 80px rgba(0,0,0,.55)}
+  .bar{height:58px;flex:0 0 58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;background:linear-gradient(180deg,#151b29,#10141f);border-bottom:1px solid #283042;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{width:34px;height:34px;border-radius:9px;background:#101827;border:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px}
+  .logo i{border-radius:3px;background:var(--accent)} .logo i:nth-child(2){background:#e5484d}.logo i:nth-child(3){background:#30a46c}.logo i:nth-child(4){background:#f59e0b}
+  .brand b{font-size:16px;letter-spacing:.02em;white-space:nowrap}.brand small{display:block;color:#8b9bb4;color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.12em}
+  .tabs,.tools{display:flex;gap:7px;align-items:center}
+  .tab,.btn{height:36px;border:1px solid #283042;border:1px solid var(--border);background:#171c28;background:var(--tile);color:#8b9bb4;color:var(--muted);margin-right:7px;border-radius:9px;padding:0 13px;font:700 13px/1 inherit;cursor:pointer;white-space:nowrap}
+  .tab.active{background:#3e63dd;background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 6px 18px rgba(62,99,221,.35)}
+  .btn{color:#f3f6fc;color:var(--text)} .btn.on{background:#d97706;border-color:transparent;color:#fff}
+  .btn:active,.tab:active{transform:translateY(1px)}
+  .wrap{flex:1;min-height:0;padding:14px}
+  .grid{width:100%;height:100%;display:flex;flex-wrap:wrap;align-content:stretch;margin:-6px}
+  .tile{--accent:#334155;border:1px solid #283042;border:1px solid var(--border);border-radius:16px;border-radius:var(--radius);background:#171c28;background:var(--tile);color:#f3f6fc;color:var(--text);margin:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;padding:14px;position:relative;overflow:hidden;cursor:pointer;font-family:inherit;transition:transform .06s ease,filter .1s ease,border-color .15s ease,box-shadow .15s ease}
+  .tile::before{content:"";position:absolute;top:0;right:0;left:0;height:6px;background:#3e63dd;background:var(--accent)}
+  .tile::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:var(--accent);opacity:.10;right:-45px;bottom:-60px}
+  .tile:active,.tile.hit{transform:scale(.965);filter:brightness(1.35)}
+  .tile.empty{border-style:dashed;opacity:.48;background:transparent}.tile.empty::after{display:none}
+  .tile.state-on{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent),0 0 24px rgba(255,255,255,.08)}
+  .tile.state-live{border-color:#ff4d4f;box-shadow:inset 0 0 0 2px #ff4d4f,0 0 28px rgba(229,72,77,.35)}
+  .badge{position:absolute;top:13px;right:12px;z-index:2;font-size:10px;font-weight:900;letter-spacing:.08em;padding:4px 7px;border-radius:999px;background:#252d40;color:#cbd5e1}
+  .badge.live{background:#dc2626;color:#fff}.badge.rec{background:#ea580c;color:#fff}.badge.muted{background:#991b1b;color:#fff}
+  .icon{position:relative;z-index:1;display:block;line-height:0}
+  .icon svg{width:36px;height:36px;width:var(--icon-size);height:var(--icon-size)}
+  .icon-img{width:36px;height:36px;width:var(--icon-size);height:var(--icon-size);object-fit:contain;border-radius:8px}
+  .label{position:relative;z-index:1;font-size:19px;font-size:var(--label-size);line-height:1.15;font-weight:850;text-align:center;overflow-wrap:anywhere}
+  .keys{position:relative;z-index:1;font-size:11px;color:#8b9bb4;color:var(--muted);letter-spacing:.06em;text-align:center;text-transform:uppercase}
+  .foot{height:34px;flex:0 0 34px;padding:0 14px;font-size:12px;color:#8b9bb4;color:var(--muted);background:#121620;background:var(--bar);border-top:1px solid #283042;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:14px}
+  .foot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#64748b;margin-right:7px}.dot.ok{background:var(--ok);box-shadow:0 0 10px rgba(48,164,108,.8)}.dot.bad{background:var(--bad)}
+  .modal-bg{display:none;position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:18px;z-index:30}
+  .modal-bg.open{display:flex}
+  .modal{width:620px;max-height:504px;overflow:auto;touch-action:pan-y;background:#121620;border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  .modal h2{margin:0 0 14px;font-size:19px}.modal p{color:var(--muted);line-height:1.45}
+  .field{margin-bottom:11px}.field label{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+  input,select{touch-action:auto;width:100%;height:40px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);background:#0b0d12;color:var(--text);font:600 14px inherit;user-select:text;-webkit-user-select:text}
+  input[type=color]{padding:4px}.row{display:flex;gap:12px}.row>.field{flex:1}.row3{display:flex;gap:12px}.row3>.field{flex:1}
+  .check{display:flex;align-items:center;gap:9px;color:var(--text);font-size:14px;font-weight:650;padding:9px 0}.check input{width:20px;height:20px;accent-color:var(--accent)}
+  .m-actions{display:flex;justify-content:space-between;gap:9px;margin-top:14px;flex-wrap:wrap}.m-actions .right{display:flex;gap:9px}
+  .save{background:#2563eb;border-color:transparent;color:#fff}.del{background:#991b1b;border-color:transparent;color:#fff}
+  .pair{display:flex;gap:9px}.pair input{flex:1}.hint{font-size:12px;color:var(--muted);line-height:1.45}
+  .delete-x{position:absolute;top:8px;left:8px;z-index:3;width:26px;height:26px;border-radius:50%;background:#dc2626;color:#fff;font-size:16px;font-weight:900;line-height:26px;text-align:center;cursor:pointer}
+  .tile-form{margin:6px;padding:0}
+  .tile-form .tile{margin:0;width:100%;height:100%}
+  .load-error{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
+  .load-error b{font-size:24px}.load-error span{color:#8b9bb4;font-size:15px;line-height:1.5;max-width:620px}
+  @media (orientation:portrait){#rotate{display:block!important}}
+  #rotate{display:none;position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;background:rgba(18,22,32,.92);border:1px solid var(--border);border-radius:999px;padding:7px 12px;font-size:12px;color:#dbeafe;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <main id="stage" aria-label="Stream Deck">
+    <header class="bar">
+      <div class="brand"><div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><b>Stream Deck</b><small>OBS VEZÉRLŐ · v1.4.0</small></div></div>
+      <nav class="tabs" id="tabs" aria-label="Oldalak"></nav>
+      <div class="tools">
+        <select id="langSelect" aria-label="Language" style="width:auto;height:36px"><option value="auto">🌐 Auto</option><option value="hu">Magyar</option><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="zh">中文</option><option value="ru">Русский</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option></select>
+        <button type="button" class="btn" id="addBtn" style="display:none">+ Gomb</button>
+        <button type="button" class="btn" id="tabletBtn">Tablet</button>
+        <button type="button" class="btn" id="editBtn">Szerkesztés</button>
+        <button type="button" class="btn" id="settingsBtn">Beállítások</button>
+      </div>
+    </header>
+    <section class="wrap"><div class="grid" id="grid"><!--__SSR_TILES__--></div></section>
+    <footer class="foot"><span id="st">Betöltés…</span><span id="obsSt"><i class="dot"></i>OBS: ellenőrzés…</span></footer>
+
+    <div class="modal-bg" id="modalBg">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <h2 id="modalTitle">Gomb szerkesztése</h2>
+        <div class="row">
+          <div class="field"><label for="fLabel">Felirat</label><input id="fLabel" maxlength="32"></div>
+          <div class="field"><label for="fColor">Szín</label><input id="fColor" type="color" value="#3e63dd"></div>
+          <div class="field"><label for="fIcon">Ikon</label><select id="fIcon"><option value="auto">Automatikus</option><option value="live">Élő adás</option><option value="record">Felvétel</option><option value="replay">Replay</option><option value="scene">Jelenet</option><option value="chat">Chat</option><option value="mic">Mikrofon</option><option value="mic-off">Mikrofon némítva</option><option value="volume">Hangerő</option><option value="volume-down">Hangerő le</option><option value="mute">Némítás</option><option value="gamepad">Játék</option><option value="keyboard">Billentyű</option><option value="monitor">Monitor</option><option value="folder">Mappa</option><option value="calculator">Számológép</option><option value="note">Jegyzet</option><option value="globe">Web</option><option value="zap">Villám</option><option value="play">Lejátszás</option><option value="pause">Szünet</option><option value="skip">Következő</option><option value="camera">Kamera</option><option value="video">Videó</option><option value="music">Zene</option><option value="headphones">Fejhallgató</option><option value="settings">Beállítás</option><option value="star">Csillag</option><option value="heart">Szív</option><option value="clock">Óra</option><option value="image">Kép</option><option value="plus">Plusz</option><option value="lock">Zár</option><option value="bell">Csengő</option><option value="thumbs-up">Tetszik</option><option value="wifi">Wi-Fi</option><option value="scissors">Olló</option><option value="terminal">Terminál</option></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="fMode">Mód</label>
+            <select id="fMode">
+              <option value="obs">OBS WebSocket</option>
+              <option value="keys">Hotkey / média</option>
+              <option value="shell">Program indítása</option>
+              <option value="url">Weboldal megnyitása PC-n</option>
+              <option value="webhook">Webhook</option>
+            </select>
+          </div>
+          <div class="field"><label for="fSwap">Csere másik hellyel</label><select id="fSwap"></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="fIconColor">Ikon színe</label><input id="fIconColor" type="color" value="#3e63dd"></div>
+          <div class="field"><label for="fIconImage">Saját ikon kép</label><input id="fIconImage" type="file" accept="image/*"></div>
+          <div class="field"><label>Előnézet</label><div style="display:flex;align-items:center;gap:9px"><img id="fIconPreview" alt="" style="width:38px;height:38px;object-fit:contain;border-radius:8px;background:#0b0d12;display:none"><button type="button" class="btn" id="fIconImageRemove">Kép törlése</button></div></div>
+        </div>
+        <div id="obsBox"><div class="row">
+          <div class="field"><label for="fObsAction">OBS művelet</label>
+            <select id="fObsAction">
+              <option value="stream_toggle">Stream start/stop</option>
+              <option value="record_toggle">Felvétel start/stop</option>
+              <option value="replay_save">Replay Buffer mentés</option>
+              <option value="scene">Jelenetváltás</option>
+              <option value="mute_toggle">Forrás némítás</option>
+            </select>
+          </div>
+          <div class="field"><label for="fTarget">Jelenet / forrás neve</label><input id="fTarget" list="targetList" placeholder="pl. Játék vagy Mic/Aux"><datalist id="targetList"></datalist></div>
+        </div></div>
+        <div id="keysBox" class="field" style="display:none"><label for="fKeys">Hotkey</label><input id="fKeys" placeholder="ctrl+shift+m"></div>
+        <div id="shellBox" class="field" style="display:none"><label for="fShell">Program</label>
+          <select id="fShell">
+            <option value="notepad">Jegyzettömb</option><option value="calc">Számológép</option>
+            <option value="explorer">Fájlkezelő</option><option value="taskmgr">Feladatkezelő</option>
+            <option value="control">Vezérlőpult</option><option value="snipping">Képmetsző</option>
+          </select>
+        </div>
+        <div id="urlBox" class="field" style="display:none"><label for="fUrl">Webcím</label><input id="fUrl" placeholder="https://…"></div>
+        <div id="webhookBox" style="display:none">
+          <div class="field"><label for="fWebhookUrl">Webhook címe</label><input id="fWebhookUrl" placeholder="http://127.0.0.1:8123/api/events/deck"></div>
+          <div class="row">
+            <div class="field"><label for="fWebhookMethod">Metódus</label><select id="fWebhookMethod"><option>POST</option><option>GET</option></select></div>
+            <div class="field"><label for="fSecretRef">Titok neve a secrets.json-ban</label><input id="fSecretRef" placeholder="ha_main"></div>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="fConfirm"> Megerősítést kérjen megnyomáskor</label>
+        <div class="m-actions">
+          <button type="button" class="btn del" id="delBtn">Törlés</button>
+          <div class="right"><button type="button" class="btn" id="cancelBtn">Mégse</button><button type="button" class="btn save" id="saveBtn">Mentés</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="settingsBg">
+      <div class="modal" role="dialog" aria-modal="true">
+        <h2>Beállítások</h2>
+        <div class="row3">
+          <div class="field"><label for="sCols">Oszlopok</label><input id="sCols" type="number" min="2" max="6"></div>
+          <div class="field"><label for="sRows">Sorok</label><input id="sRows" type="number" min="1" max="4"></div>
+          <div class="field"><label for="sPort">Szerverport*</label><input id="sPort" type="number" min="1024" max="65535"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="sObsHost">OBS host</label><input id="sObsHost"></div>
+          <div class="field"><label for="sObsPort">OBS port</label><input id="sObsPort" type="number" min="1" max="65535"></div>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="sObsEnabled"> OBS vezérlés engedélyezve</label>
+          <label class="check"><input type="checkbox" id="sAllowLan"> Tablet elérhesse a helyi hálózaton*</label>
+        </div>
+        <div class="row">
+          <label class="check"><input type="checkbox" id="sObsAutoStart"> OBS automatikus indítása a Stream Deckkel*</label>
+          <div class="field"><label for="sObsPath">OBS útvonala (csak ha nem találja)</label><input id="sObsPath" placeholder="C:\Program Files\obs-studio\bin\64bit\obs64.exe"></div>
+        </div>
+        <div class="field"><label for="sPageTitle">Aktuális oldal neve</label><input id="sPageTitle" maxlength="24"></div>
+        <div class="field"><label for="sLanguage">Nyelv</label><select id="sLanguage"><option value="auto">🌐 Auto</option><option value="hu">Magyar</option><option value="en">English</option><option value="de">Deutsch</option><option value="pl">Polski</option><option value="zh">中文</option><option value="ru">Русский</option><option value="es">Español</option><option value="fr">Français</option><option value="pt">Português</option><option value="it">Italiano</option><option value="ja">日本語</option><option value="ko">한국어</option></select></div>
+        <div class="field"><label for="sThemePreset">Design téma</label>
+          <select id="sThemePreset">
+            <option value="dark">Sötét (alap)</option><option value="neon">Neon</option>
+            <option value="ocean">Óceán</option><option value="sunset">Naplemente</option>
+            <option value="light">Világos</option><option value="custom">Egyedi</option>
+          </select>
+        </div>
+        <div class="row">
+          <div class="field"><label for="sThemeBg">Háttér</label><input id="sThemeBg" type="color"></div>
+          <div class="field"><label for="sThemeStage">Panel</label><input id="sThemeStage" type="color"></div>
+          <div class="field"><label for="sThemeTile">Gomb</label><input id="sThemeTile" type="color"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="sThemeAccent">Kiemelés</label><input id="sThemeAccent" type="color"></div>
+          <div class="field"><label for="sThemeText">Szöveg</label><input id="sThemeText" type="color"></div>
+          <div class="field"><label for="sThemeRadius">Lekerekítés</label><input id="sThemeRadius" type="range" min="0" max="32" step="2"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="sThemeIconSize">Ikon mérete</label><input id="sThemeIconSize" type="range" min="24" max="56" step="2"></div>
+          <div class="field"><label for="sThemeLabelSize">Felirat mérete</label><input id="sThemeLabelSize" type="range" min="14" max="28" step="1"></div>
+        </div>
+        <div class="field"><label for="pairCode">Tablet párosító kód (10 percig érvényes)</label>
+          <input id="pairCode" readonly value="······" style="text-align:center;font-size:26px;letter-spacing:.35em;font-weight:900">
+          <div class="hint">A tableten nyisd meg a PC címét (lent a párosító cím eleje), és ezt a 6 jegyű kódot írd be. Nem kell a hosszú tokent másolnod.</div>
+        </div>
+        <div class="field"><label for="pairUrl">Tablet párosító címe</label>
+          <div class="pair"><input id="pairUrl" readonly value="Csak a PC-s ablakban jelenik meg"><button type="button" class="btn" id="copyPairBtn">Másolás</button></div>
+          <div class="hint">Ezt a címet nyisd meg a tableten ugyanazon a Wi-Fi hálózaton. A cím tokent tartalmaz, ne oszd meg mással. A *-gal jelölt beállítás újraindítás után lép életbe.</div>
+        </div>
+        <div class="m-actions">
+          <div class="right"><button type="button" class="btn" id="addPageBtn">Új oldal</button><button type="button" class="btn del" id="deletePageBtn">Oldal törlése</button><button type="button" class="btn del" id="resetBtn">Alaphelyzet</button></div>
+          <div class="right"><button type="button" class="btn" id="settingsCancelBtn">Mégse</button><button type="button" class="btn save" id="settingsSaveBtn">Mentés</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="confirmBg">
+      <div class="modal" style="width:440px" role="alertdialog" aria-modal="true">
+        <h2 id="confirmTitle">Biztosan?</h2><p id="confirmText"></p>
+        <div class="m-actions"><span></span><div class="right"><button type="button" class="btn" id="confirmNo">Mégse</button><button type="button" class="btn save" id="confirmYes">Igen</button></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+<div id="rotate">Fordítsd fekvőbe a tabletet a teljes mérethez</div>
+<script>window.__INITIAL_CONFIG__=/*__INITIAL_CONFIG__*/null;</script>
+<script>
+(function(){
+"use strict";
+var STAGE_W=960, STAGE_H=540;
+var cfg=window.__INITIAL_CONFIG__||null, cfgJson=cfg?JSON.stringify(cfg):"", editMode=false, activeSlot=null, statusHoldUntil=0;
+var obsState={connected:false,streaming:false,recording:false,current_scene:"",muted:{}};
+var confirmCallback=null;
+var currentIconImage="";
+var $=function(id){return document.getElementById(id)};
+var stage=$("stage"),tabsEl=$("tabs"),gridEl=$("grid"),stEl=$("st"),obsStEl=$("obsSt"),editBtn=$("editBtn");
+
+function fitStage(){
+  var w=window.innerWidth||document.documentElement.clientWidth||screen.width||STAGE_W;
+  var h=window.innerHeight||document.documentElement.clientHeight||screen.height||STAGE_H;
+  var scale=Math.min(w/STAGE_W,h/STAGE_H);
+  if(!scale||scale<=0)scale=0.5;
+  stage.style.transform="translate(-50%,-50%) scale("+scale+")";
+  stage.style.webkitTransform=stage.style.transform;
+}
+window.addEventListener("resize",fitStage);
+window.addEventListener("orientationchange",function(){setTimeout(fitStage,60);setTimeout(fitStage,350)});
+fitStage();setTimeout(fitStage,100);setTimeout(fitStage,600);
+document.addEventListener("contextmenu",function(e){e.preventDefault()});
+
+function setSt(msg,holdMs){stEl.textContent=msg;statusHoldUntil=Date.now()+(holdMs||2500)}
+function req(method,url,body,cb){
+  var xhr=new XMLHttpRequest();
+  xhr.open(method,url,true);
+  xhr.setRequestHeader("Content-Type","application/json");
+  xhr.setRequestHeader("X-Deck-Client","stream-deck");
+  xhr.setRequestHeader("Cache-Control","no-store");
+  xhr.timeout=6000;
+  xhr.onload=function(){var d={};try{d=JSON.parse(xhr.responseText||"{}")}catch(e){}cb(xhr.status>=200&&xhr.status<300,xhr.status,d)};
+  xhr.onerror=function(){cb(false,0,{error:"Nincs kapcsolat a PC-vel"})};
+  xhr.ontimeout=function(){cb(false,0,{error:"Időtúllépés"})};
+  xhr.send(body?JSON.stringify(body):null);
+}
+var ICONS={"live": "<circle cx=\"12\" cy=\"12\" r=\"2.4\" fill=\"currentColor\" stroke=\"none\"/><path d=\"M7.6 7.6a6.2 6.2 0 0 0 0 8.8M16.4 7.6a6.2 6.2 0 0 1 0 8.8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14\"/>", "record": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"3.2\" fill=\"currentColor\" stroke=\"none\"/>", "replay": "<path d=\"M3.5 12a8.5 8.5 0 1 0 2.6-6.1\"/><path d=\"M3.5 3.8v4.7h4.7\"/>", "scene": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M9 9v11\"/>", "chat": "<path d=\"M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z\"/><path d=\"M8.5 11h7M8.5 14h4\"/>", "mic": "<rect x=\"9\" y=\"2.5\" width=\"6\" height=\"11\" rx=\"3\"/><path d=\"M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7\"/>", "mic-off": "<path d=\"M4 4l16 16\"/><path d=\"M9 5.5A3 3 0 0 1 15 5v6M15 11a3 3 0 0 1-4.7 2.4M5.5 11a6.5 6.5 0 0 0 10.6 5.1M12 17.5V21M8.5 21h7\"/>", "volume": "<path d=\"M4 9.5v5h3.5L12 19V5L7.5 9.5H4z\"/><path d=\"M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11\"/>", "volume-down": "<path d=\"M4 9.5v5h3.5L12 19V5L7.5 9.5H4z\"/><path d=\"M15.5 9.5a3.6 3.6 0 0 1 0 5\"/>", "mute": "<path d=\"M4 9.5v5h3.5L12 19V5L7.5 9.5H4z\"/><path d=\"M15.5 9.5l5 5M20.5 9.5l-5 5\"/>", "gamepad": "<rect x=\"2.5\" y=\"7\" width=\"19\" height=\"10.5\" rx=\"5\"/><path d=\"M7.5 10.5v4M5.5 12.5h4\"/><circle cx=\"16\" cy=\"11\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"18.5\" cy=\"13.5\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/>", "keyboard": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"12\" rx=\"2\"/><path d=\"M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6\"/>", "monitor": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M9 20h6M12 16v4\"/>", "folder": "<path d=\"M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>", "calculator": "<rect x=\"6\" y=\"3\" width=\"12\" height=\"18\" rx=\"2\"/><path d=\"M9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01\"/>", "note": "<path d=\"M6 2.5h8L19 7.5V21a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 21z\"/><path d=\"M14 2.5v5h5M9 13h6M9 17h6\"/>", "globe": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>", "zap": "<path d=\"M13 2.5L4.5 13.5H11L9.8 21.5 18.5 10H12z\"/>", "play": "<path d=\"M7 4.5l13 7.5-13 7.5z\"/>", "pause": "<path d=\"M7 4.5v15M17 4.5v15\"/>", "skip": "<path d=\"M5 5l9 7-9 7zM17 5v14\"/>", "camera": "<path d=\"M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z\"/><circle cx=\"12\" cy=\"14\" r=\"3.5\"/>", "video": "<rect x=\"2.5\" y=\"6\" width=\"13\" height=\"12\" rx=\"2\"/><path d=\"M15.5 10.5l6-3.5v10l-6-3.5\"/>", "music": "<path d=\"M9 18.5V6l11-2v11.5\"/><circle cx=\"6.5\" cy=\"18.5\" r=\"2.5\"/><circle cx=\"17.5\" cy=\"15.5\" r=\"2.5\"/>", "headphones": "<path d=\"M4 15v-3a8 8 0 0 1 16 0v3\"/><rect x=\"3\" y=\"14\" width=\"4\" height=\"7\" rx=\"1.5\"/><rect x=\"17\" y=\"14\" width=\"4\" height=\"7\" rx=\"1.5\"/>", "settings": "<circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1\"/>", "star": "<path d=\"M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.8 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z\"/>", "heart": "<path d=\"M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 6.2-8.5 11.2-8.5 11.2z\"/>", "clock": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3.5 2\"/>", "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"8.5\" cy=\"9\" r=\"1.6\"/><path d=\"M21 16l-5-5-9 9\"/>", "plus": "<path d=\"M12 5v14M5 12h14\"/>", "lock": "<rect x=\"5\" y=\"11\" width=\"14\" height=\"9.5\" rx=\"2\"/><path d=\"M8 11V8a4 4 0 0 1 8 0v3\"/>", "bell": "<path d=\"M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z\"/><path d=\"M10 21a2.2 2.2 0 0 0 4 0\"/>", "thumbs-up": "<path d=\"M7 11v9H4v-9zM7 11l4.2-7.2c1.8 0 2.8 1.2 2.6 3L13.4 10H20a1 1 0 0 1 1 1.2l-1.2 7A2 2 0 0 1 17.8 20H7\"/>", "wifi": "<path d=\"M2.5 9a15 15 0 0 1 19 0M5.5 12.5a10 10 0 0 1 13 0M8.6 16a5.5 5.5 0 0 1 6.8 0\"/><circle cx=\"12\" cy=\"19.4\" r=\"1.2\" fill=\"currentColor\" stroke=\"none\"/>", "scissors": "<circle cx=\"6\" cy=\"6\" r=\"2.8\"/><circle cx=\"6\" cy=\"18\" r=\"2.8\"/><path d=\"M8.2 7.8L20 19M8.2 16.2L20 5\"/>", "terminal": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 9l3.5 3L7 15M13 15.5h4.5\"/>"};
+function iconSvg(name){
+  var inner=ICONS[name]||ICONS.zap;
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+}
+function defaultIcon(item){
+  if(!item)return "plus";
+  if(item.icon&&item.icon!=="auto"&&ICONS[item.icon])return item.icon;
+  if(item.mode==="obs"){
+    if(item.obs_action==="stream_toggle")return "live";
+    if(item.obs_action==="record_toggle")return "record";
+    if(item.obs_action==="replay_save")return "replay";
+    if(item.obs_action==="scene")return "scene";
+    if(item.obs_action==="mute_toggle")return "mic-off";
+  }
+  if(item.mode==="keys"){
+    var joined=(item.keys||[]).join("+");
+    if(joined.indexOf("volumeup")>=0)return "volume";
+    if(joined.indexOf("volumedown")>=0)return "volume-down";
+    if(joined.indexOf("volumemute")>=0)return "mute";
+    if(joined.indexOf("playpause")>=0)return "play";
+    if(joined.indexOf("nexttrack")>=0)return "skip";
+    if(joined.indexOf("win+l")>=0)return "lock";
+    return "keyboard";
+  }
+  if(item.mode==="shell"){
+    var shellIcons={notepad:"note",calc:"calculator",explorer:"folder",taskmgr:"monitor",control:"settings",snipping:"scissors"};
+    return shellIcons[item.cmd_key]||"terminal";
+  }
+  if(item.mode==="url")return "globe";
+  if(item.mode==="webhook")return "zap";
+  return "star";
+}
+var I18N_HU=["Szerkesztés", "Kész", "Beállítások", "Tablet", "+ Gomb", "+ Oldal", "Gomb", "Betöltés…", "Fordítsd fekvőbe a tabletet a teljes mérethez", "Gomb szerkesztése", "Felirat", "Szín", "Ikon", "Ikon színe", "Saját ikon kép", "Előnézet", "Kép törlése", "Mód", "Csere másik hellyel", "OBS művelet", "Felvétel start/stop", "Replay Buffer mentés", "Jelenetváltás", "Forrás némítás", "Jelenet / forrás neve", "Hotkey", "Program", "Jegyzettömb", "Számológép", "Fájlkezelő", "Feladatkezelő", "Vezérlőpult", "Képmetsző", "Webcím", "Webhook címe", "Metódus", "Titok neve a secrets.json-ban", "Megerősítést kérjen megnyomáskor", "Törlés", "Mégse", "Mentés", "Automatikus", "Hotkey / média", "Program indítása", "Weboldal megnyitása PC-n", "Élő adás", "Felvétel", "Jelenet", "Mikrofon", "Mikrofon némítva", "Hangerő", "Hangerő le", "Némítás", "Játék", "Billentyű", "Monitor", "Mappa", "Jegyzet", "Web", "Villám", "Lejátszás", "Szünet", "Következő", "Kamera", "Videó", "Zene", "Fejhallgató", "Beállítás", "Csillag", "Szív", "Óra", "Kép", "Plusz", "Zár", "Csengő", "Tetszik", "Olló", "Terminál", "Oszlopok", "Sorok", "Szerverport*", "OBS vezérlés engedélyezve", "Tablet elérhesse a helyi hálózaton*", "OBS automatikus indítása a Stream Deckkel*", "OBS útvonala (csak ha nem találja)", "Aktuális oldal neve", "Design téma", "Sötét (alap)", "Óceán", "Naplemente", "Világos", "Egyedi", "Háttér", "Panel", "Kiemelés", "Szöveg", "Lekerekítés", "Ikon mérete", "Felirat mérete", "Tablet párosító kód (10 percig érvényes)", "Tablet párosító címe", "Másolás", "Új oldal", "Oldal törlése", "Alaphelyzet", "Biztosan?", "Igen", "Nyelv", "Szerkesztés: koppints egy gombra", "Szerkesztés vége", "Gomb mentve.", "Gomb törölve.", "Beállítások mentve.", "Új oldal létrehozva.", "Oldal törölve.", "Alaphelyzet visszaállítva.", "Tablet címe másolva.", "Csak a PC-s ablakban jelenik meg", "Csak a PC-n", "A gombok nem tölthetők be", "Újrapróbálás", "Gomb törlése", "Új sor hozzáadva.", "Üres", "Szerkesztésben tölthető", "OBS VEZÉRLŐ", "A tableten nyisd meg a PC címét (lent a párosító cím eleje), és ezt a 6 jegyű kódot írd be. Nem kell a hosszú tokent másolnod.", "Ezt a címet nyisd meg a tableten ugyanazon a Wi-Fi hálózaton. A cím tokent tartalmaz, ne oszd meg mással. A *-gal jelölt beállítás újraindítás után lép életbe."];
+var I18N={"en": ["Edit", "Done", "Settings", "Tablet", "+ Button", "+ Page", "Button", "Loading…", "Rotate the tablet to landscape for full size", "Edit button", "Label", "Color", "Icon", "Icon color", "Custom icon image", "Preview", "Remove image", "Mode", "Swap with another slot", "OBS action", "Record start/stop", "Save Replay Buffer", "Switch scene", "Mute source", "Scene / source name", "Hotkey", "Program", "Notepad", "Calculator", "File Explorer", "Task Manager", "Control Panel", "Snipping Tool", "Web address", "Webhook address", "Method", "Secret name in secrets.json", "Ask for confirmation when pressed", "Delete", "Cancel", "Save", "Automatic", "Hotkey / media", "Launch program", "Open website on PC", "Live", "Recording", "Scene", "Microphone", "Microphone muted", "Volume", "Volume down", "Mute", "Game", "Keyboard", "Monitor", "Folder", "Note", "Web", "Lightning", "Play", "Pause", "Next", "Camera", "Video", "Music", "Headphones", "Settings", "Star", "Heart", "Clock", "Image", "Plus", "Lock", "Bell", "Like", "Scissors", "Terminal", "Columns", "Rows", "Server port*", "OBS control enabled", "Tablet can access on local network*", "Auto-launch OBS with Stream Deck*", "OBS path (only if not found)", "Current page name", "Design theme", "Dark (default)", "Ocean", "Sunset", "Light", "Custom", "Background", "Panel", "Accent", "Text", "Corner radius", "Icon size", "Label size", "Tablet pairing code (valid 10 minutes)", "Tablet pairing address", "Copy", "New page", "Delete page", "Reset", "Are you sure?", "Yes", "Language", "Editing: tap a button", "Editing finished", "Button saved.", "Button deleted.", "Settings saved.", "New page created.", "Page deleted.", "Reset complete.", "Tablet address copied.", "Only shown in the PC window", "PC only", "Buttons could not be loaded", "Retry", "Delete button", "New row added.", "Empty", "Fill in edit mode", "OBS CONTROLLER", "Open the PC address on the tablet (start of the pairing address below) and enter this 6-digit code. No need to copy the long token.", "Open this address on the tablet on the same Wi-Fi network. It contains a token, do not share it. Settings marked * apply after restart."], "de": ["Bearbeiten", "Fertig", "Einstellungen", "Tablet", "+ Taste", "+ Seite", "Taste", "Laden…", "Tablet für volle Größe quer drehen", "Taste bearbeiten", "Beschriftung", "Farbe", "Symbol", "Symbolfarbe", "Eigenes Symbolbild", "Vorschau", "Bild entfernen", "Modus", "Mit anderem Platz tauschen", "OBS-Aktion", "Aufnahme Start/Stopp", "Replay Buffer speichern", "Szene wechseln", "Quelle stummschalten", "Szenen-/Quellenname", "Hotkey", "Programm", "Editor", "Rechner", "Datei-Explorer", "Task-Manager", "Systemsteuerung", "Snipping Tool", "Webadresse", "Webhook-Adresse", "Methode", "Geheimnisname in secrets.json", "Beim Drücken Bestätigung verlangen", "Löschen", "Abbrechen", "Speichern", "Automatisch", "Hotkey / Medien", "Programm starten", "Website am PC öffnen", "Live", "Aufnahme", "Szene", "Mikrofon", "Mikrofon stumm", "Lautstärke", "Lautstärke leiser", "Stumm", "Spiel", "Tastatur", "Monitor", "Ordner", "Notiz", "Web", "Blitz", "Wiedergabe", "Pause", "Weiter", "Kamera", "Video", "Musik", "Kopfhörer", "Einstellung", "Stern", "Herz", "Uhr", "Bild", "Plus", "Schloss", "Glocke", "Gefällt mir", "Schere", "Terminal", "Spalten", "Zeilen", "Serverport*", "OBS-Steuerung aktiviert", "Tablet darf im lokalen Netzwerk zugreifen*", "OBS mit Stream Deck automatisch starten*", "OBS-Pfad (nur falls nicht gefunden)", "Name der aktuellen Seite", "Design-Theme", "Dunkel (Standard)", "Ozean", "Sonnenuntergang", "Hell", "Benutzerdefiniert", "Hintergrund", "Panel", "Akzent", "Text", "Eckenradius", "Symbolgröße", "Beschriftungsgröße", "Tablet-Kopplungscode (10 Minuten gültig)", "Tablet-Kopplungsadresse", "Kopieren", "Neue Seite", "Seite löschen", "Zurücksetzen", "Sicher?", "Ja", "Sprache", "Bearbeiten: Taste antippen", "Bearbeiten beendet", "Taste gespeichert.", "Taste gelöscht.", "Einstellungen gespeichert.", "Neue Seite erstellt.", "Seite gelöscht.", "Zurückgesetzt.", "Tablet-Adresse kopiert.", "Nur im PC-Fenster sichtbar", "Nur PC", "Tasten konnten nicht geladen werden", "Erneut versuchen", "Taste löschen", "Neue Zeile hinzugefügt.", "Leer", "Im Bearbeitungsmodus füllen", "OBS-STEUERUNG", "Öffne die PC-Adresse auf dem Tablet (Anfang der Kopplungsadresse unten) und gib diesen 6-stelligen Code ein.", "Öffne diese Adresse auf dem Tablet im selben WLAN. Sie enthält ein Token, nicht teilen. Mit * markierte Einstellungen gelten nach Neustart."], "pl": ["Edytuj", "Gotowe", "Ustawienia", "Tablet", "+ Przycisk", "+ Strona", "Przycisk", "Ładowanie…", "Obróć tablet poziomo dla pełnego rozmiaru", "Edytuj przycisk", "Etykieta", "Kolor", "Ikona", "Kolor ikony", "Własny obraz ikony", "Podgląd", "Usuń obraz", "Tryb", "Zamień z innym miejscem", "Akcja OBS", "Nagrywanie start/stop", "Zapisz Replay Buffer", "Przełącz scenę", "Wycisz źródło", "Nazwa sceny / źródła", "Skrót", "Program", "Notatnik", "Kalkulator", "Eksplorator plików", "Menedżer zadań", "Panel sterowania", "Wycinanie", "Adres WWW", "Adres webhooka", "Metoda", "Nazwa sekretu w secrets.json", "Pytaj o potwierdzenie po naciśnięciu", "Usuń", "Anuluj", "Zapisz", "Automatyczny", "Skrót / media", "Uruchom program", "Otwórz stronę na PC", "Na żywo", "Nagrywanie", "Scena", "Mikrofon", "Mikrofon wyciszony", "Głośność", "Głośność w dół", "Wyciszenie", "Gra", "Klawiatura", "Monitor", "Folder", "Notatka", "Sieć", "Błyskawica", "Odtwarzaj", "Pauza", "Następny", "Kamera", "Wideo", "Muzyka", "Słuchawki", "Ustawienie", "Gwiazda", "Serce", "Zegar", "Obraz", "Plus", "Kłódka", "Dzwonek", "Lubię to", "Nożyczki", "Terminal", "Kolumny", "Wiersze", "Port serwera*", "Sterowanie OBS włączone", "Tablet ma dostęp w sieci lokalnej*", "Automatycznie uruchamiaj OBS ze Stream Deckiem*", "Ścieżka OBS (tylko jeśli nie znaleziono)", "Nazwa bieżącej strony", "Motyw wyglądu", "Ciemny (domyślny)", "Ocean", "Zachód słońca", "Jasny", "Własny", "Tło", "Panel", "Akcent", "Tekst", "Zaokrąglenie", "Rozmiar ikony", "Rozmiar etykiety", "Kod parowania tabletu (ważny 10 minut)", "Adres parowania tabletu", "Kopiuj", "Nowa strona", "Usuń stronę", "Resetuj", "Na pewno?", "Tak", "Język", "Edycja: dotknij przycisku", "Koniec edycji", "Przycisk zapisany.", "Przycisk usunięty.", "Ustawienia zapisane.", "Utworzono nową stronę.", "Strona usunięta.", "Zresetowano.", "Skopiowano adres tabletu.", "Widoczne tylko w oknie PC", "Tylko PC", "Nie można wczytać przycisków", "Spróbuj ponownie", "Usuń przycisk", "Dodano nowy wiersz.", "Pusty", "Wypełnij w trybie edycji", "STEROWANIE OBS", "Otwórz adres PC na tablecie (początek adresu parowania poniżej) i wpisz ten 6-cyfrowy kod.", "Otwórz ten adres na tablecie w tej samej sieci Wi-Fi. Zawiera token, nie udostępniaj. Ustawienia oznaczone * działają po restarcie."], "zh": ["编辑", "完成", "设置", "平板", "+ 按钮", "+ 页面", "按钮", "加载中…", "将平板横放以获得完整尺寸", "编辑按钮", "标签", "颜色", "图标", "图标颜色", "自定义图标图片", "预览", "删除图片", "模式", "与另一位置交换", "OBS 操作", "录制开始/停止", "保存回放缓冲区", "切换场景", "静音来源", "场景/来源名称", "快捷键", "程序", "记事本", "计算器", "文件资源管理器", "任务管理器", "控制面板", "截图工具", "网址", "Webhook 地址", "方法", "secrets.json 中的密钥名称", "按下时要求确认", "删除", "取消", "保存", "自动", "快捷键/媒体", "启动程序", "在电脑上打开网站", "直播", "录制", "场景", "麦克风", "麦克风已静音", "音量", "音量减小", "静音", "游戏", "键盘", "显示器", "文件夹", "笔记", "网络", "闪电", "播放", "暂停", "下一首", "相机", "视频", "音乐", "耳机", "设置", "星星", "爱心", "时钟", "图片", "加号", "锁", "铃铛", "喜欢", "剪刀", "终端", "列", "行", "服务器端口*", "启用 OBS 控制", "平板可通过局域网访问*", "随 Stream Deck 自动启动 OBS*", "OBS 路径（仅在未找到时）", "当前页面名称", "设计主题", "深色（默认）", "海洋", "日落", "浅色", "自定义", "背景", "面板", "强调色", "文字", "圆角", "图标大小", "标签大小", "平板配对码（10 分钟有效）", "平板配对地址", "复制", "新建页面", "删除页面", "重置", "确定吗？", "是", "语言", "编辑中：点按按钮", "编辑完成", "按钮已保存。", "按钮已删除。", "设置已保存。", "已创建新页面。", "页面已删除。", "已重置。", "平板地址已复制。", "仅在电脑窗口显示", "仅电脑", "无法加载按钮", "重试", "删除按钮", "已添加新行。", "空", "在编辑模式填充", "OBS 控制器", "在平板上打开电脑地址（下方配对地址的开头），输入此 6 位代码。", "在同一 Wi-Fi 网络的平板上打开此地址。它包含令牌，请勿分享。带 * 的设置重启后生效。"], "ru": ["Изменить", "Готово", "Настройки", "Планшет", "+ Кнопка", "+ Страница", "Кнопка", "Загрузка…", "Поверните планшет горизонтально", "Изменить кнопку", "Подпись", "Цвет", "Значок", "Цвет значка", "Своё изображение значка", "Предпросмотр", "Удалить изображение", "Режим", "Поменять с другим местом", "Действие OBS", "Запись старт/стоп", "Сохранить Replay Buffer", "Сменить сцену", "Отключить источник", "Имя сцены / источника", "Горячая клавиша", "Программа", "Блокнот", "Калькулятор", "Проводник", "Диспетчер задач", "Панель управления", "Ножницы", "Веб-адрес", "Адрес вебхука", "Метод", "Имя секрета в secrets.json", "Спрашивать подтверждение при нажатии", "Удалить", "Отмена", "Сохранить", "Автоматически", "Горячая клавиша / медиа", "Запустить программу", "Открыть сайт на ПК", "Эфир", "Запись", "Сцена", "Микрофон", "Микрофон выключен", "Громкость", "Громкость ниже", "Без звука", "Игра", "Клавиатура", "Монитор", "Папка", "Заметка", "Веб", "Молния", "Воспроизвести", "Пауза", "Далее", "Камера", "Видео", "Музыка", "Наушники", "Настройка", "Звезда", "Сердце", "Часы", "Изображение", "Плюс", "Замок", "Колокольчик", "Нравится", "Ножницы", "Терминал", "Столбцы", "Строки", "Порт сервера*", "Управление OBS включено", "Планшет доступен в локальной сети*", "Автозапуск OBS со Stream Deck*", "Путь к OBS (если не найден)", "Имя текущей страницы", "Тема оформления", "Тёмная (по умолчанию)", "Океан", "Закат", "Светлая", "Своя", "Фон", "Панель", "Акцент", "Текст", "Скругление", "Размер значка", "Размер подписи", "Код сопряжения планшета (10 минут)", "Адрес сопряжения планшета", "Копировать", "Новая страница", "Удалить страницу", "Сброс", "Вы уверены?", "Да", "Язык", "Редактирование: нажмите кнопку", "Редактирование завершено", "Кнопка сохранена.", "Кнопка удалена.", "Настройки сохранены.", "Новая страница создана.", "Страница удалена.", "Сброшено.", "Адрес планшета скопирован.", "Видно только в окне ПК", "Только ПК", "Не удалось загрузить кнопки", "Повторить", "Удалить кнопку", "Добавлена новая строка.", "Пусто", "Заполнить в режиме редактирования", "КОНТРОЛЛЕР OBS", "Откройте адрес ПК на планшете (начало адреса сопряжения ниже) и введите этот 6-значный код.", "Откройте этот адрес на планшете в той же сети Wi-Fi. Он содержит токен, не делитесь. Настройки со * действуют после перезапуска."], "es": ["Editar", "Listo", "Ajustes", "Tablet", "+ Botón", "+ Página", "Botón", "Cargando…", "Gira la tablet a horizontal", "Editar botón", "Etiqueta", "Color", "Icono", "Color del icono", "Imagen de icono personalizada", "Vista previa", "Eliminar imagen", "Modo", "Intercambiar con otro hueco", "Acción OBS", "Grabación inicio/parada", "Guardar Replay Buffer", "Cambiar escena", "Silenciar fuente", "Nombre de escena / fuente", "Atajo", "Programa", "Bloc de notas", "Calculadora", "Explorador de archivos", "Administrador de tareas", "Panel de control", "Recortes", "Dirección web", "Dirección webhook", "Método", "Nombre del secreto en secrets.json", "Pedir confirmación al pulsar", "Eliminar", "Cancelar", "Guardar", "Automático", "Atajo / multimedia", "Iniciar programa", "Abrir web en PC", "En vivo", "Grabación", "Escena", "Micrófono", "Micrófono silenciado", "Volumen", "Bajar volumen", "Silencio", "Juego", "Teclado", "Monitor", "Carpeta", "Nota", "Web", "Rayo", "Reproducir", "Pausa", "Siguiente", "Cámara", "Vídeo", "Música", "Auriculares", "Ajuste", "Estrella", "Corazón", "Reloj", "Imagen", "Más", "Candado", "Campana", "Me gusta", "Tijeras", "Terminal", "Columnas", "Filas", "Puerto del servidor*", "Control OBS activado", "Tablet accesible en red local*", "Iniciar OBS automáticamente*", "Ruta de OBS (solo si no se encuentra)", "Nombre de la página actual", "Tema de diseño", "Oscuro (predeterminado)", "Océano", "Atardecer", "Claro", "Personalizado", "Fondo", "Panel", "Acento", "Texto", "Radio de esquinas", "Tamaño del icono", "Tamaño de etiqueta", "Código de emparejamiento (10 minutos)", "Dirección de emparejamiento", "Copiar", "Nueva página", "Eliminar página", "Restablecer", "¿Seguro?", "Sí", "Idioma", "Editando: toca un botón", "Edición terminada", "Botón guardado.", "Botón eliminado.", "Ajustes guardados.", "Nueva página creada.", "Página eliminada.", "Restablecido.", "Dirección copiada.", "Solo visible en la ventana del PC", "Solo PC", "No se pudieron cargar los botones", "Reintentar", "Eliminar botón", "Nueva fila añadida.", "Vacío", "Rellenar en modo edición", "CONTROLADOR OBS", "Abre la dirección del PC en la tablet e introduce este código de 6 dígitos.", "Abre esta dirección en la tablet en la misma Wi-Fi. Contiene un token, no lo compartas. Los ajustes con * se aplican al reiniciar."], "fr": ["Modifier", "Terminé", "Paramètres", "Tablette", "+ Bouton", "+ Page", "Bouton", "Chargement…", "Tournez la tablette en paysage", "Modifier le bouton", "Libellé", "Couleur", "Icône", "Couleur de l'icône", "Image d'icône personnalisée", "Aperçu", "Supprimer l'image", "Mode", "Échanger avec un autre emplacement", "Action OBS", "Enregistrement démarrer/arrêter", "Enregistrer le Replay Buffer", "Changer de scène", "Couper la source", "Nom de scène / source", "Raccourci", "Programme", "Bloc-notes", "Calculatrice", "Explorateur de fichiers", "Gestionnaire des tâches", "Panneau de configuration", "Capture d'écran", "Adresse web", "Adresse webhook", "Méthode", "Nom du secret dans secrets.json", "Demander confirmation à l'appui", "Supprimer", "Annuler", "Enregistrer", "Automatique", "Raccourci / média", "Lancer le programme", "Ouvrir le site sur PC", "En direct", "Enregistrement", "Scène", "Microphone", "Microphone coupé", "Volume", "Volume bas", "Muet", "Jeu", "Clavier", "Moniteur", "Dossier", "Note", "Web", "Éclair", "Lecture", "Pause", "Suivant", "Caméra", "Vidéo", "Musique", "Casque", "Paramètre", "Étoile", "Cœur", "Horloge", "Image", "Plus", "Verrou", "Cloche", "J'aime", "Ciseaux", "Terminal", "Colonnes", "Lignes", "Port du serveur*", "Contrôle OBS activé", "Tablette accessible en réseau local*", "Lancer OBS automatiquement*", "Chemin d'OBS (si introuvable)", "Nom de la page actuelle", "Thème de design", "Sombre (défaut)", "Océan", "Coucher de soleil", "Clair", "Personnalisé", "Arrière-plan", "Panneau", "Accent", "Texte", "Arrondi", "Taille d'icône", "Taille du libellé", "Code d'appairage tablette (10 minutes)", "Adresse d'appairage tablette", "Copier", "Nouvelle page", "Supprimer la page", "Réinitialiser", "Sûr ?", "Oui", "Langue", "Édition : touchez un bouton", "Édition terminée", "Bouton enregistré.", "Bouton supprimé.", "Paramètres enregistrés.", "Nouvelle page créée.", "Page supprimée.", "Réinitialisé.", "Adresse copiée.", "Visible seulement sur PC", "PC uniquement", "Impossible de charger les boutons", "Réessayer", "Supprimer le bouton", "Nouvelle ligne ajoutée.", "Vide", "Remplir en mode édition", "CONTRÔLEUR OBS", "Ouvrez l'adresse du PC sur la tablette et saisissez ce code à 6 chiffres.", "Ouvrez cette adresse sur la tablette sur le même Wi-Fi. Elle contient un jeton, ne la partagez pas. Les réglages * s'appliquent après redémarrage."], "pt": ["Editar", "Concluído", "Definições", "Tablet", "+ Botão", "+ Página", "Botão", "A carregar…", "Rode o tablet para horizontal", "Editar botão", "Etiqueta", "Cor", "Ícone", "Cor do ícone", "Imagem de ícone personalizada", "Pré-visualização", "Remover imagem", "Modo", "Trocar com outro lugar", "Ação OBS", "Gravação iniciar/parar", "Guardar Replay Buffer", "Mudar cena", "Silenciar fonte", "Nome da cena / fonte", "Atalho", "Programa", "Bloco de Notas", "Calculadora", "Explorador de Ficheiros", "Gestor de Tarefas", "Painel de Controlo", "Recorte", "Endereço web", "Endereço webhook", "Método", "Nome do segredo em secrets.json", "Pedir confirmação ao premir", "Eliminar", "Cancelar", "Guardar", "Automático", "Atalho / média", "Iniciar programa", "Abrir site no PC", "Ao vivo", "Gravação", "Cena", "Microfone", "Microfone silenciado", "Volume", "Baixar volume", "Silêncio", "Jogo", "Teclado", "Monitor", "Pasta", "Nota", "Web", "Relâmpago", "Reproduzir", "Pausa", "Seguinte", "Câmara", "Vídeo", "Música", "Auscultadores", "Definição", "Estrela", "Coração", "Relógio", "Imagem", "Mais", "Cadeado", "Sino", "Gosto", "Tesoura", "Terminal", "Colunas", "Linhas", "Porta do servidor*", "Controlo OBS ativado", "Tablet acessível na rede local*", "Iniciar OBS automaticamente*", "Caminho do OBS (se não encontrado)", "Nome da página atual", "Tema de design", "Escuro (predefinição)", "Oceano", "Pôr do sol", "Claro", "Personalizado", "Fundo", "Painel", "Destaque", "Texto", "Arredondamento", "Tamanho do ícone", "Tamanho da etiqueta", "Código de emparelhamento (10 minutos)", "Endereço de emparelhamento", "Copiar", "Nova página", "Eliminar página", "Repor", "Tem a certeza?", "Sim", "Idioma", "A editar: toque num botão", "Edição terminada", "Botão guardado.", "Botão eliminado.", "Definições guardadas.", "Nova página criada.", "Página eliminada.", "Reposto.", "Endereço copiado.", "Visível apenas no PC", "Apenas PC", "Não foi possível carregar botões", "Tentar novamente", "Eliminar botão", "Nova linha adicionada.", "Vazio", "Preencher no modo edição", "CONTROLADOR OBS", "Abra o endereço do PC no tablet e introduza este código de 6 dígitos.", "Abra este endereço no tablet na mesma Wi-Fi. Contém um token, não partilhe. Definições com * aplicam-se após reiniciar."], "it": ["Modifica", "Fatto", "Impostazioni", "Tablet", "+ Pulsante", "+ Pagina", "Pulsante", "Caricamento…", "Ruota il tablet in orizzontale", "Modifica pulsante", "Etichetta", "Colore", "Icona", "Colore icona", "Immagine icona personalizzata", "Anteprima", "Rimuovi immagine", "Modalità", "Scambia con altro posto", "Azione OBS", "Registrazione avvia/ferma", "Salva Replay Buffer", "Cambia scena", "Silenzia sorgente", "Nome scena / sorgente", "Scorciatoia", "Programma", "Blocco note", "Calcolatrice", "Esplora file", "Gestione attività", "Pannello di controllo", "Strumento di cattura", "Indirizzo web", "Indirizzo webhook", "Metodo", "Nome segreto in secrets.json", "Chiedi conferma alla pressione", "Elimina", "Annulla", "Salva", "Automatico", "Scorciatoia / media", "Avvia programma", "Apri sito su PC", "Live", "Registrazione", "Scena", "Microfono", "Microfono silenziato", "Volume", "Volume giù", "Muto", "Gioco", "Tastiera", "Monitor", "Cartella", "Nota", "Web", "Fulmine", "Riproduci", "Pausa", "Avanti", "Fotocamera", "Video", "Musica", "Cuffie", "Impostazione", "Stella", "Cuore", "Orologio", "Immagine", "Più", "Lucchetto", "Campana", "Mi piace", "Forbici", "Terminale", "Colonne", "Righe", "Porta server*", "Controllo OBS attivo", "Tablet accessibile in rete locale*", "Avvia OBS automaticamente*", "Percorso OBS (se non trovato)", "Nome pagina attuale", "Tema design", "Scuro (predefinito)", "Oceano", "Tramonto", "Chiaro", "Personalizzato", "Sfondo", "Pannello", "Accento", "Testo", "Arrotondamento", "Dimensione icona", "Dimensione etichetta", "Codice abbinamento tablet (10 minuti)", "Indirizzo abbinamento tablet", "Copia", "Nuova pagina", "Elimina pagina", "Ripristina", "Sicuro?", "Sì", "Lingua", "Modifica: tocca un pulsante", "Modifica finita", "Pulsante salvato.", "Pulsante eliminato.", "Impostazioni salvate.", "Nuova pagina creata.", "Pagina eliminata.", "Ripristinato.", "Indirizzo copiato.", "Visibile solo su PC", "Solo PC", "Impossibile caricare pulsanti", "Riprova", "Elimina pulsante", "Nuova riga aggiunta.", "Vuoto", "Riempi in modifica", "CONTROLLO OBS", "Apri l'indirizzo del PC sul tablet e inserisci questo codice di 6 cifre.", "Apri questo indirizzo sul tablet sulla stessa Wi-Fi. Contiene un token, non condividerlo. Le impostazioni * valgono dopo il riavvio."], "ja": ["編集", "完了", "設定", "タブレット", "+ ボタン", "+ ページ", "ボタン", "読み込み中…", "タブレットを横向きにしてください", "ボタン編集", "ラベル", "色", "アイコン", "アイコンの色", "カスタムアイコン画像", "プレビュー", "画像を削除", "モード", "別の場所と交換", "OBS アクション", "録画開始/停止", "リプレイバッファ保存", "シーン切替", "ソースをミュート", "シーン/ソース名", "ホットキー", "プログラム", "メモ帳", "電卓", "ファイルエクスプローラー", "タスクマネージャー", "コントロールパネル", "切り取り", "Webアドレス", "Webhookアドレス", "メソッド", "secrets.jsonのシークレット名", "押したときに確認する", "削除", "キャンセル", "保存", "自動", "ホットキー/メディア", "プログラム起動", "PCでサイトを開く", "ライブ", "録画", "シーン", "マイク", "マイクミュート", "音量", "音量を下げる", "ミュート", "ゲーム", "キーボード", "モニター", "フォルダー", "メモ", "Web", "稲妻", "再生", "一時停止", "次へ", "カメラ", "ビデオ", "音楽", "ヘッドホン", "設定", "星", "ハート", "時計", "画像", "プラス", "ロック", "ベル", "いいね", "はさみ", "ターミナル", "列", "行", "サーバーポート*", "OBS制御を有効化", "タブレットがローカルネットワークでアクセス*", "Stream DeckとOBSを自動起動*", "OBSパス（見つからない場合）", "現在のページ名", "デザインテーマ", "ダーク（デフォルト）", "オーシャン", "サンセット", "ライト", "カスタム", "背景", "パネル", "アクセント", "テキスト", "角の丸み", "アイコンサイズ", "ラベルサイズ", "タブレットペアリングコード（10分有効）", "タブレットペアリングアドレス", "コピー", "新しいページ", "ページ削除", "リセット", "よろしいですか？", "はい", "言語", "編集中：ボタンをタップ", "編集終了", "ボタンを保存しました。", "ボタンを削除しました。", "設定を保存しました。", "新しいページを作成しました。", "ページを削除しました。", "リセットしました。", "アドレスをコピーしました。", "PCウィンドウでのみ表示", "PCのみ", "ボタンを読み込めません", "再試行", "ボタン削除", "新しい行を追加しました。", "空", "編集モードで入力", "OBSコントローラー", "タブレットでPCアドレスを開き、この6桁コードを入力してください。", "同じWi-Fiのタブレットでこのアドレスを開いてください。トークンが含まれるため共有しないでください。*の設定は再起動後に有効です。"], "ko": ["편집", "완료", "설정", "태블릿", "+ 버튼", "+ 페이지", "버튼", "로딩 중…", "태블릿을 가로로 돌리세요", "버튼 편집", "라벨", "색상", "아이콘", "아이콘 색상", "사용자 아이콘 이미지", "미리보기", "이미지 삭제", "모드", "다른 위치와 교환", "OBS 동작", "녹화 시작/중지", "리플레이 버퍼 저장", "장면 전환", "소스 음소거", "장면/소스 이름", "단축키", "프로그램", "메모장", "계산기", "파일 탐색기", "작업 관리자", "제어판", "캡처 도구", "웹 주소", "웹훅 주소", "메서드", "secrets.json의 비밀 이름", "누를 때 확인 요청", "삭제", "취소", "저장", "자동", "단축키/미디어", "프로그램 실행", "PC에서 웹사이트 열기", "라이브", "녹화", "장면", "마이크", "마이크 음소거", "볼륨", "볼륨 낮추기", "음소거", "게임", "키보드", "모니터", "폴더", "메모", "웹", "번개", "재생", "일시정지", "다음", "카메라", "비디오", "음악", "헤드폰", "설정", "별", "하트", "시계", "이미지", "플러스", "잠금", "벨", "좋아요", "가위", "터미널", "열", "행", "서버 포트*", "OBS 제어 활성화", "태블릿 로컬 네트워크 접근*", "Stream Deck과 OBS 자동 실행*", "OBS 경로(찾지 못한 경우)", "현재 페이지 이름", "디자인 테마", "다크(기본)", "오션", "선셋", "라이트", "사용자 지정", "배경", "패널", "강조", "텍스트", "모서리 둥글기", "아이콘 크기", "라벨 크기", "태블릿 페어링 코드(10분 유효)", "태블릿 페어링 주소", "복사", "새 페이지", "페이지 삭제", "초기화", "확실합니까?", "예", "언어", "편집 중: 버튼을 누르세요", "편집 종료", "버튼 저장됨.", "버튼 삭제됨.", "설정 저장됨.", "새 페이지 생성됨.", "페이지 삭제됨.", "초기화됨.", "주소 복사됨.", "PC 창에서만 표시", "PC 전용", "버튼을 불러올 수 없음", "다시 시도", "버튼 삭제", "새 행 추가됨.", "비어 있음", "편집 모드에서 채우기", "OBS 컨트롤러", "태블릿에서 PC 주소를 열고 이 6자리 코드를 입력하세요.", "같은 Wi-Fi의 태블릿에서 이 주소를 여세요. 토큰이 포함되어 있으니 공유하지 마세요. * 설정은 재시작 후 적용됩니다."]};
+var currentLang="hu";
+function detectLang(){
+  var chosen=(cfg&&cfg.language)||"auto";
+  if(chosen!=="auto")return chosen;
+  var nav=(navigator.language||"hu").toLowerCase().slice(0,2);
+  if(nav==="hu"||I18N[nav])return nav;
+  return "en";
+}
+function t(text){
+  if(currentLang==="hu")return text;
+  var idx=I18N_HU.indexOf(text);
+  if(idx<0)return text;
+  var arr=I18N[currentLang];
+  return arr&&arr[idx]?arr[idx]:text;
+}
+function translateNode(root){
+  if(!root)return;
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false);
+  var node;
+  while((node=walker.nextNode())){
+    if(node._hu===undefined)node._hu=node.nodeValue;
+    var trimmed=node._hu.trim();
+    if(trimmed)node.nodeValue=node._hu.replace(trimmed,t(trimmed));
+  }
+}
+function applyLanguage(){
+  currentLang=detectLang();
+  document.documentElement.lang=currentLang;
+  var roots=[document.querySelector(".tools"),document.querySelector(".brand"),$("modalBg"),$("settingsBg"),$("confirmBg"),document.querySelector(".foot"),$("rotate")];
+  roots.forEach(translateNode);
+  var value=(cfg&&cfg.language)||"auto";
+  if($("langSelect"))$("langSelect").value=value;
+  if($("sLanguage"))$("sLanguage").value=value;
+}
+var THEME_PRESETS={
+  dark:{background:"#07090f",stage:"#0b0d12",tile:"#171c28",accent:"#3e63dd",text:"#f3f6fc"},
+  neon:{background:"#050208",stage:"#0d0618",tile:"#1b0f33",accent:"#a855f7",text:"#f5f3ff"},
+  ocean:{background:"#02141f",stage:"#06202f",tile:"#0b3045",accent:"#06b6d4",text:"#ecfeff"},
+  sunset:{background:"#1a0b06",stage:"#2a1208",tile:"#3f1d0d",accent:"#f97316",text:"#fff7ed"},
+  light:{background:"#e8ecf3",stage:"#f7f9fc",tile:"#ffffff",accent:"#2563eb",text:"#111827"}
+};
+function applyTheme(){
+  if(!cfg||!cfg.theme)return;
+  var t=cfg.theme,root=document.documentElement;
+  if(!root.style.setProperty)return;
+  root.style.setProperty("--bg",t.background||"#07090f");
+  root.style.setProperty("--stage",t.stage||"#0b0d12");
+  root.style.setProperty("--bar",t.stage||"#121620");
+  root.style.setProperty("--tile",t.tile||"#171c28");
+  root.style.setProperty("--tile2",t.tile||"#1b2233");
+  root.style.setProperty("--accent",t.accent||"#3e63dd");
+  root.style.setProperty("--text",t.text||"#f3f6fc");
+  root.style.setProperty("--radius",(t.radius==null?16:t.radius)+"px");
+  root.style.setProperty("--icon-size",(t.icon_size||36)+"px");
+  root.style.setProperty("--label-size",(t.label_size||19)+"px");
+}
+function subtitle(item){
+  if(!item)return "";
+  if(item.mode==="obs"){
+    if(item.obs_action==="scene")return "OBS jelenet: "+(item.scene||"");
+    if(item.obs_action==="mute_toggle")return "OBS forrás: "+(item.input_name||"");
+    return {stream_toggle:"OBS stream",record_toggle:"OBS felvétel",replay_save:"OBS replay"}[item.obs_action]||"OBS";
+  }
+  if(item.mode==="keys")return (item.keys||[]).join(" + ");
+  if(item.mode==="shell")return t("Program indítása");
+  if(item.mode==="url")return t("Weboldal megnyitása PC-n");
+  if(item.mode==="webhook")return "Webhook";
+  return item.mode;
+}
+function badgeFor(item){
+  if(!item||item.mode!=="obs"||!obsState.connected)return null;
+  if(item.obs_action==="stream_toggle"&&obsState.streaming)return{text:"LIVE",cls:"live"};
+  if(item.obs_action==="record_toggle"&&obsState.recording)return{text:"REC",cls:"rec"};
+  if(item.obs_action==="scene"&&item.scene===obsState.current_scene)return{text:"AKTÍV",cls:""};
+  if(item.obs_action==="mute_toggle"&&obsState.muted[item.input_name||"Mic/Aux"])return{text:"NÉMA",cls:"muted"};
+  return null;
+}
+function render(){
+  if(!cfg)return;
+  tabsEl.innerHTML="";
+  applyLanguage();
+  applyTheme();
+  $("addBtn").style.display=editMode?"":"none";
+  Object.keys(cfg.pages).forEach(function(pid){
+    var b=document.createElement("button");b.type="button";
+    b.className="tab"+(pid===cfg.active_page?" active":"");
+    b.textContent=cfg.pages[pid].title||pid;
+    b.addEventListener("click",function(){cfg.active_page=pid;render();saveConfig();});
+    tabsEl.appendChild(b);
+  });
+  if(editMode){
+    var addPage=document.createElement("button");addPage.type="button";addPage.className="tab";
+    addPage.textContent=t("+ Oldal");
+    addPage.addEventListener("click",function(){
+      var id="oldal"+Date.now().toString(36).slice(-6);
+      cfg.pages[id]={title:"Új oldal",buttons:{}};cfg.active_page=id;
+      render();saveConfig(t("Új oldal létrehozva."));
+    });
+    tabsEl.appendChild(addPage);
+  }
+  var total=cfg.cols*cfg.rows;
+  var btns=(cfg.pages[cfg.active_page]&&cfg.pages[cfg.active_page].buttons)||{};
+  gridEl.innerHTML="";
+  for(var i=0;i<total;i++){(function(idx){
+    var item=btns[String(idx)];
+    var tile=document.createElement("button");tile.type="button";
+    tile.className="tile"+(item?"":" empty");
+    tile.style.width="calc("+(100/cfg.cols)+"% - 12px)";
+    tile.style.height="calc("+(100/cfg.rows)+"% - 12px)";
+    if(tile.style.setProperty)tile.style.setProperty("--accent",(item&&item.color)||"#334155");
+    tile.style.borderTop="6px solid "+((item&&item.color)||"#334155");
+    var badge=badgeFor(item);
+    if(badge){tile.classList.add(badge.cls==="live"?"state-live":"state-on");
+      var badgeEl=document.createElement("span");badgeEl.className="badge "+badge.cls;badgeEl.textContent=badge.text;tile.appendChild(badgeEl);}
+    if(editMode&&item){
+      var del=document.createElement("span");del.className="delete-x";del.textContent="×";
+      del.title="Gomb törlése";
+      del.addEventListener("pointerdown",function(e){e.preventDefault();e.stopPropagation();});
+      del.addEventListener("touchstart",function(e){e.preventDefault();e.stopPropagation();},false);
+      del.addEventListener("click",function(e){
+        e.preventDefault();e.stopPropagation();
+        askConfirm(t("Gomb törlése"),"Biztosan törlöd ezt a gombot: "+item.label+"?",function(){
+          delete cfg.pages[cfg.active_page].buttons[String(idx)];
+          render();saveConfig(t("Gomb törölve."));
+        });
+      });
+      tile.appendChild(del);
+    }
+    var icon=document.createElement("span");icon.className="icon";
+    icon.style.color=(item&&(item.icon_color||item.color))||"#64748b";
+    if(item&&item.icon_image){
+      var img=document.createElement("img");img.className="icon-img";img.src=item.icon_image;img.alt="";
+      icon.appendChild(img);
+    }else{
+      icon.innerHTML=iconSvg(defaultIcon(item));
+    }
+    var label=document.createElement("span");label.className="label";label.textContent=item?item.label:(editMode?t("Gomb"):"");
+    var sub=document.createElement("span");sub.className="keys";sub.textContent=subtitle(item);
+    tile.appendChild(icon);tile.appendChild(label);tile.appendChild(sub);
+    tile.setAttribute("aria-label",item?item.label:"Üres hely");
+    var lastTouch=0;
+    function activate(){if(editMode)openModal(idx);else if(item)press(idx,tile,item);}
+    if(window.PointerEvent){
+      tile.addEventListener("pointerdown",function(e){e.preventDefault();activate();});
+    }else{
+      tile.addEventListener("touchstart",function(e){lastTouch=Date.now();if(e.cancelable)e.preventDefault();activate();},false);
+    }
+    tile.addEventListener("click",function(e){
+      if(Date.now()-lastTouch<600)return;
+      if(e.detail===0||!window.PointerEvent)activate();
+    });
+    gridEl.appendChild(tile);
+  })(i)}
+  editBtn.classList.toggle("on",editMode);
+  editBtn.textContent=editMode?t("Kész"):t("Szerkesztés");
+}
+function showLoadError(st){
+  if(cfg)return; // mar van megjelenitett konfiguracio
+  gridEl.innerHTML="";
+  var box=document.createElement("div");box.className="load-error";
+  var title=document.createElement("b");title.textContent=t("A gombok nem tölthetők be");
+  var text=document.createElement("span");
+  text.textContent=st===401?"A párosítás lejárt vagy a tablet nem őrizte meg. Párosíts újra a PC-s Beállításokban látható 6 jegyű kóddal.":
+    "A tablet nem éri el a PC-t, vagy a Stream Deck nem fut. Ellenőrizd, hogy ugyanazon a Wi-Fi hálózaton vagytok, és a PC-n fut az exe.";
+  var retry=document.createElement("button");retry.type="button";retry.className="btn";retry.textContent=t("Újrapróbálás");
+  retry.addEventListener("click",function(){window.location.reload();});
+  box.appendChild(title);box.appendChild(text);box.appendChild(retry);
+  gridEl.appendChild(box);
+}
+function loadConfig(initial){
+  req("GET","/api/config",null,function(ok,st,d){
+    if(!ok||!d.config){setSt("Hiba a betöltéskor ("+st+")",5000);showLoadError(st);return}
+    var next=JSON.stringify(d.config);
+    if(next!==cfgJson){cfg=d.config;cfgJson=next;render();}
+    if(d.config_error)setSt("Konfigurációs hiba: "+d.config_error,7000);
+    else if(initial)setSt("Kész",1800);
+  });
+}
+function saveConfig(msg){
+  req("PUT","/api/config",cfg,function(ok,st,d){
+    if(ok&&d.config){cfg=d.config;cfgJson=JSON.stringify(cfg);render();if(msg)setSt(msg,2200);}
+    else setSt("Mentési hiba: "+((d&&d.error)||st),6000);
+  });
+}
+function pollObs(){
+  req("GET","/api/obs/status",null,function(ok,st,d){
+    if(!ok||!d.connected){
+      obsState={connected:false,streaming:false,recording:false,current_scene:"",muted:{}};
+      obsStEl.innerHTML='<i class="dot bad"></i>';
+      obsStEl.appendChild(document.createTextNode(d&&d.disabled?"OBS: kikapcsolva":"OBS: offline"));
+      render();return;
+    }
+    obsState=d;
+    obsStEl.innerHTML='<i class="dot ok"></i>';
+    obsStEl.appendChild(document.createTextNode("OBS: "+(d.streaming?"LIVE":"kész")+(d.recording?" · REC":"")+(d.current_scene?" · "+d.current_scene:"")));
+    render();
+  });
+}
+function askConfirm(title,text,cb){
+  $("confirmTitle").textContent=title;$("confirmText").textContent=text;confirmCallback=cb;
+  $("confirmBg").classList.add("open");
+}
+$("confirmNo").addEventListener("click",function(){$("confirmBg").classList.remove("open");confirmCallback=null});
+$("confirmYes").addEventListener("click",function(){$("confirmBg").classList.remove("open");var cb=confirmCallback;confirmCallback=null;if(cb)cb()});
+
+function doPress(idx,tile,item){
+  tile.classList.add("hit");setTimeout(function(){tile.classList.remove("hit")},140);
+  setSt("Küldés: "+item.label+"…",2500);
+  req("POST","/press/"+encodeURIComponent(cfg.active_page)+"/"+idx,{},function(ok,st,d){
+    setSt(ok?("Kész: "+item.label):("Hiba: "+((d&&d.error)||st)),ok?2200:6000);
+    setTimeout(pollObs,350);
+  });
+}
+function press(idx,tile,item){
+  if(item.confirm)askConfirm(item.label,"Biztosan végrehajtod ezt a műveletet?",function(){doPress(idx,tile,item)});
+  else doPress(idx,tile,item);
+}
+
+function toggleModeBox(){
+  var mode=$("fMode").value;
+  $("obsBox").style.display=mode==="obs"?"":"none";
+  $("keysBox").style.display=mode==="keys"?"":"none";
+  $("shellBox").style.display=mode==="shell"?"":"none";
+  $("urlBox").style.display=mode==="url"?"":"none";
+  $("webhookBox").style.display=mode==="webhook"?"":"none";
+}
+function openModal(idx){
+  activeSlot=idx;
+  var btns=cfg.pages[cfg.active_page].buttons;
+  var item=btns[String(idx)]||{label:"",color:"#3e63dd",mode:"obs",obs_action:"stream_toggle",keys:[]};
+  $("modalTitle").textContent=item.label?("Gomb: "+item.label):"Új gomb";
+  $("fLabel").value=item.label||"";$("fColor").value=item.color||"#3e63dd";$("fIcon").value=item.icon||"auto";
+  $("fMode").value=item.mode||"obs";$("fObsAction").value=item.obs_action||"stream_toggle";
+  $("fTarget").value=item.scene||item.input_name||"";
+  $("fKeys").value=(item.keys||[]).join("+");
+  $("fShell").value=item.cmd_key||"notepad";
+  $("fUrl").value=item.mode==="url"?(item.url||""):"";
+  $("fWebhookUrl").value=item.mode==="webhook"?(item.url||""):"";
+  $("fWebhookMethod").value=item.method||"POST";
+  $("fSecretRef").value=item.secret_ref||"";
+  $("fConfirm").checked=!!item.confirm;
+  $("fIconColor").value=item.icon_color||item.color||"#3e63dd";
+  currentIconImage=item.icon_image||"";
+  $("fIconImage").value="";
+  var preview=$("fIconPreview");
+  if(currentIconImage){preview.src=currentIconImage;preview.style.display="";}else{preview.removeAttribute("src");preview.style.display="none";}
+  toggleModeBox();
+  req("GET","/api/obs/scenes",null,function(ok,st,d){
+    var list=$("targetList");list.innerHTML="";
+    if(!ok)return;
+    var names=[];
+    try{
+      (d.scenes.scenes||[]).forEach(function(sc){names.push(sc.sceneName)});
+      (d.inputs.inputs||[]).forEach(function(inp){names.push(inp.inputName)});
+    }catch(e){}
+    names.forEach(function(name){var o=document.createElement("option");o.value=name;list.appendChild(o);});
+  });
+  var sel=$("fSwap");sel.innerHTML="";
+  var none=document.createElement("option");none.value="";none.textContent="(nincs csere)";sel.appendChild(none);
+  for(var i=0;i<cfg.cols*cfg.rows;i++){if(i!==idx){var o=document.createElement("option");o.value=String(i);o.textContent="Hely "+(i+1);sel.appendChild(o);}}
+  $("modalBg").classList.add("open");
+}
+$("fMode").addEventListener("change",toggleModeBox);
+$("addBtn").addEventListener("click",function(){
+  var btns=cfg.pages[cfg.active_page].buttons;
+  for(var i=0;i<cfg.cols*cfg.rows;i++){
+    if(!btns[String(i)]){openModal(i);return}
+  }
+  if(cfg.rows<4){
+    cfg.rows+=1;
+    render();saveConfig(t("Új sor hozzáadva."));
+    openModal(cfg.cols*(cfg.rows-1));
+  }else{
+    setSt("Tele a rács. Törölj egy gombot, vagy hozz létre új oldalt.",4500);
+  }
+});
+editBtn.addEventListener("click",function(){editMode=!editMode;render();setSt(editMode?t("Szerkesztés: koppints egy gombra"):t("Szerkesztés vége"),2200)});
+$("cancelBtn").addEventListener("click",function(){$("modalBg").classList.remove("open")});
+$("fIconImage").addEventListener("change",function(){
+  var file=this.files&&this.files[0];
+  if(!file)return;
+  if(file.size>220000){setSt("A kép túl nagy, legfeljebb 220 KB lehet.",5000);this.value="";return}
+  var reader=new FileReader();
+  reader.onload=function(){
+    currentIconImage=String(reader.result||"");
+    var preview=$("fIconPreview");preview.src=currentIconImage;preview.style.display="";
+  };
+  reader.readAsDataURL(file);
+});
+$("fIconImageRemove").addEventListener("click",function(){
+  currentIconImage="";$("fIconImage").value="";
+  var preview=$("fIconPreview");preview.removeAttribute("src");preview.style.display="none";
+});
+$("saveBtn").addEventListener("click",function(){
+  var btns=cfg.pages[cfg.active_page].buttons;
+  var mode=$("fMode").value;
+  var obj={label:$("fLabel").value.trim()||("GOMB "+(activeSlot+1)),color:$("fColor").value,icon:$("fIcon").value,mode:mode};
+  if($("fConfirm").checked)obj.confirm=true;
+  obj.icon_color=$("fIconColor").value;
+  if(currentIconImage)obj.icon_image=currentIconImage;
+  if(mode==="obs"){obj.obs_action=$("fObsAction").value;var target=$("fTarget").value.trim();
+    if(obj.obs_action==="scene")obj.scene=target;
+    if(obj.obs_action==="mute_toggle")obj.input_name=target||"Mic/Aux";}
+  else if(mode==="keys")obj.keys=$("fKeys").value.split("+").map(function(s){return s.trim().toLowerCase()}).filter(Boolean);
+  else if(mode==="shell")obj.cmd_key=$("fShell").value;
+  else if(mode==="url")obj.url=$("fUrl").value.trim();
+  else if(mode==="webhook"){obj.url=$("fWebhookUrl").value.trim();obj.method=$("fWebhookMethod").value;var sr=$("fSecretRef").value.trim();if(sr)obj.secret_ref=sr;}
+  btns[String(activeSlot)]=obj;
+  var swap=$("fSwap").value;
+  if(swap!==""){var tmp=btns[String(activeSlot)];
+    if(btns[swap])btns[String(activeSlot)]=btns[swap];else delete btns[String(activeSlot)];
+    btns[swap]=tmp;}
+  $("modalBg").classList.remove("open");render();saveConfig(t("Gomb mentve."));
+});
+$("delBtn").addEventListener("click",function(){
+  delete cfg.pages[cfg.active_page].buttons[String(activeSlot)];
+  $("modalBg").classList.remove("open");render();saveConfig(t("Gomb törölve."));
+});
+
+function openSettings(){
+  $("sCols").value=cfg.cols;$("sRows").value=cfg.rows;$("sPort").value=cfg.server.port;
+  $("sObsHost").value=cfg.obs.host;$("sObsPort").value=cfg.obs.port;
+  $("sObsEnabled").checked=!!cfg.obs.enabled;$("sAllowLan").checked=!!cfg.server.allow_lan;
+  $("sObsAutoStart").checked=cfg.obs.auto_start!==false;$("sObsPath").value=cfg.obs.path||"";
+  $("sPageTitle").value=cfg.pages[cfg.active_page].title;
+  var theme=cfg.theme||{};
+  $("sLanguage").value=cfg.language||"auto";
+  $("sThemePreset").value=theme.preset||"dark";
+  $("sThemeBg").value=theme.background||"#07090f";
+  $("sThemeStage").value=theme.stage||"#0b0d12";
+  $("sThemeTile").value=theme.tile||"#171c28";
+  $("sThemeAccent").value=theme.accent||"#3e63dd";
+  $("sThemeText").value=theme.text||"#f3f6fc";
+  $("sThemeRadius").value=theme.radius==null?16:theme.radius;
+  $("sThemeIconSize").value=theme.icon_size||36;
+  $("sThemeLabelSize").value=theme.label_size||19;
+  $("pairUrl").value="Betöltés…";$("pairCode").value="······";
+  req("GET","/api/pairing",null,function(ok,st,d){
+    $("pairUrl").value=ok&&d.url?d.url:"Csak a PC-s ablakban jelenik meg";
+    $("pairCode").value=ok&&d.code?d.code:"Csak a PC-n";
+  });
+  $("settingsBg").classList.add("open");
+}
+function changeLanguage(value){
+  cfg.language=value;
+  applyLanguage();render();
+  saveConfig(t("Beállítások mentve."));
+}
+$("langSelect").addEventListener("change",function(){changeLanguage(this.value);});
+$("sLanguage").addEventListener("change",function(){cfg.language=this.value;applyLanguage();render();});
+$("settingsBtn").addEventListener("click",openSettings);
+$("tabletBtn").addEventListener("click",function(){openSettings();setTimeout(function(){$("pairCode").scrollIntoView();},60);});
+$("settingsCancelBtn").addEventListener("click",function(){$("settingsBg").classList.remove("open")});
+$("sThemePreset").addEventListener("change",function(){
+  var preset=THEME_PRESETS[this.value];
+  if(!preset)return;
+  $("sThemeBg").value=preset.background;$("sThemeStage").value=preset.stage;
+  $("sThemeTile").value=preset.tile;$("sThemeAccent").value=preset.accent;
+  $("sThemeText").value=preset.text;
+});
+["sThemeBg","sThemeStage","sThemeTile","sThemeAccent","sThemeText"].forEach(function(id){
+  $(id).addEventListener("input",function(){$("sThemePreset").value="custom";});
+});
+$("settingsSaveBtn").addEventListener("click",function(){
+  cfg.cols=parseInt($("sCols").value,10)||cfg.cols;
+  cfg.rows=parseInt($("sRows").value,10)||cfg.rows;
+  cfg.server.port=parseInt($("sPort").value,10)||cfg.server.port;
+  cfg.server.allow_lan=$("sAllowLan").checked;
+  cfg.obs.host=$("sObsHost").value.trim()||"127.0.0.1";
+  cfg.obs.port=parseInt($("sObsPort").value,10)||4455;
+  cfg.obs.enabled=$("sObsEnabled").checked;
+  cfg.obs.auto_start=$("sObsAutoStart").checked;
+  cfg.obs.path=$("sObsPath").value.trim();
+  cfg.pages[cfg.active_page].title=$("sPageTitle").value.trim()||cfg.pages[cfg.active_page].title;
+  cfg.language=$("sLanguage").value;
+  cfg.theme={
+    preset:$("sThemePreset").value,
+    background:$("sThemeBg").value,stage:$("sThemeStage").value,tile:$("sThemeTile").value,
+    accent:$("sThemeAccent").value,text:$("sThemeText").value,
+    radius:parseInt($("sThemeRadius").value,10)||0,
+    icon_size:parseInt($("sThemeIconSize").value,10)||36,
+    label_size:parseInt($("sThemeLabelSize").value,10)||19
+  };
+  $("settingsBg").classList.remove("open");render();saveConfig(t("Beállítások mentve."));
+  setTimeout(pollObs,400);
+});
+$("copyPairBtn").addEventListener("click",function(){
+  var input=$("pairUrl");input.focus();input.select();
+  function done(){setSt(t("Tablet címe másolva."),2200)}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(input.value).then(done,function(){document.execCommand("copy");done()});
+  else{document.execCommand("copy");done();}
+});
+$("addPageBtn").addEventListener("click",function(){
+  var id="oldal"+Date.now().toString(36).slice(-6);
+  cfg.pages[id]={title:"Új oldal",buttons:{}};cfg.active_page=id;
+  $("settingsBg").classList.remove("open");editMode=true;render();saveConfig(t("Új oldal létrehozva."));
+});
+$("deletePageBtn").addEventListener("click",function(){
+  if(Object.keys(cfg.pages).length<=1){setSt("Az utolsó oldalt nem lehet törölni.",4000);return}
+  askConfirm("Oldal törlése","Biztosan törlöd az aktuális oldalt és a gombjait?",function(){
+    delete cfg.pages[cfg.active_page];cfg.active_page=Object.keys(cfg.pages)[0];
+    $("settingsBg").classList.remove("open");render();saveConfig(t("Oldal törölve."));
+  });
+});
+$("resetBtn").addEventListener("click",function(){
+  askConfirm("Alaphelyzet","Biztosan visszaállítod az alap gombokat és beállításokat?",function(){
+    req("POST","/api/config/reset",{},function(ok,st,d){
+      if(ok&&d.config){cfg=d.config;cfgJson=JSON.stringify(cfg);$("settingsBg").classList.remove("open");render();setSt(t("Alaphelyzet visszaállítva."),3000);pollObs();}
+      else setSt("Hiba: "+((d&&d.error)||st),5000);
+    });
+  });
+});
+
+if(cfg)render();
+loadConfig(true);pollObs();
+setInterval(pollObs,3000);
+setInterval(function(){
+  if(!editMode&&!document.querySelector(".modal-bg.open"))loadConfig(false);
+  if(Date.now()>statusHoldUntil)stEl.textContent="Kész";
+},5000);
+})();
+</script>
+</body>
+</html>

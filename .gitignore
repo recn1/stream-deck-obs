@@ -1,0 +1,33 @@
+# Helyi beállítások és titkok - soha ne kerüljenek GitHubra
+secrets.json
+secrets.invalid-*.json
+obs_secrets.json
+stream_config.json
+.stream_deck_runtime.json
+logs/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Szerkesztők / operációs rendszer
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Kesz binarisok (GitHub Release / Actions artifact, nem forraskod)
+StreamDeckOBS.exe
+stream-deck-linux
+.browser-profile/
