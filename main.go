@@ -33,7 +33,13 @@ import (
 	"time"
 )
 
-const version = "1.4.0"
+const version = "1.5.0"
+
+// Ingyenes verzió korlátai; a Pro verzió ezeket oldja majd fel.
+const (
+	freeMaxPages   = 4
+	freeMaxButtons = 32
+)
 
 //go:embed web/index.html
 var indexHTML []byte
@@ -655,7 +661,7 @@ func sanitizeConfig(raw any) (Config, error) {
 		},
 		Language: sanitizeLanguage(m["language"]),
 		Theme:    sanitizeTheme(m["theme"]),
-		Pages: pages,
+		Pages:    pages,
 	}, nil
 }
 
@@ -715,9 +721,66 @@ func readJSONFile(path string) (map[string]any, error) {
 	return m, nil
 }
 
+func countButtons(cfg Config) int {
+	n := 0
+	for _, page := range cfg.Pages {
+		n += len(page.Buttons)
+	}
+	return n
+}
+
+// validateFreeLimits az ingyenes korlátokat érvényesíti mentéskor.
+// A már meglévő (korábban létrehozott) tartalom megmarad: csak a limit
+// fölé növelés és az új Pro funkciók bevezetése tilos.
+func validateFreeLimits(old, next Config) error {
+	if len(next.Pages) > freeMaxPages && len(next.Pages) > len(old.Pages) {
+		return errors.New("Pro funkció: az ingyenes verzió legfeljebb 4 oldalt tartalmaz")
+	}
+	if countButtons(next) > freeMaxButtons && countButtons(next) > countButtons(old) {
+		return errors.New("Pro funkció: az ingyenes verzió legfeljebb 32 gombot tartalmaz")
+	}
+	if next.Theme.Preset == "custom" {
+		oldCustom := old.Theme.Preset == "custom" &&
+			old.Theme.Background == next.Theme.Background &&
+			old.Theme.Stage == next.Theme.Stage &&
+			old.Theme.Tile == next.Theme.Tile &&
+			old.Theme.Accent == next.Theme.Accent &&
+			old.Theme.Text == next.Theme.Text
+		if !oldCustom {
+			return errors.New("Pro funkció: az egyedi design színek a Pro verzióban érhetők el")
+		}
+	}
+	oldImages := map[string]bool{}
+	oldWebhooks := map[string]bool{}
+	for pid, page := range old.Pages {
+		for slot, b := range page.Buttons {
+			if b.IconImage != "" {
+				oldImages[b.IconImage] = true
+			}
+			if b.Mode == "webhook" {
+				oldWebhooks[pid+"/"+slot+"/"+b.URL+"/"+b.Method+"/"+b.SecretRef] = true
+			}
+		}
+	}
+	for pid, page := range next.Pages {
+		for slot, b := range page.Buttons {
+			if b.IconImage != "" && !oldImages[b.IconImage] {
+				return errors.New("Pro funkció: a saját ikonképek a Pro verzióban érhetők el")
+			}
+			if b.Mode == "webhook" && !oldWebhooks[pid+"/"+slot+"/"+b.URL+"/"+b.Method+"/"+b.SecretRef] {
+				return errors.New("Pro funkció: a webhook gombok a Pro verzióban érhetők el")
+			}
+		}
+	}
+	return nil
+}
+
 func (a *App) saveConfig(raw any) (Config, error) {
 	clean, err := sanitizeConfig(raw)
 	if err != nil {
+		return Config{}, err
+	}
+	if err := validateFreeLimits(a.loadConfig(), clean); err != nil {
 		return Config{}, err
 	}
 	a.mu.Lock()

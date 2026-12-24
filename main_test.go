@@ -514,7 +514,7 @@ func TestIndexHasIconsAndTabletButton(t *testing.T) {
 	rec := httptest.NewRecorder()
 	app.routes().ServeHTTP(rec, req)
 	body := rec.Body.String()
-	for _, want := range []string{"v"+version, `class="icon"`, "<svg", "tabletBtn", "fIcon", "sObsAutoStart"} {
+	for _, want := range []string{"v" + version, `class="icon"`, "<svg", "tabletBtn", "fIcon", "sObsAutoStart"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("hianyzik az oldalbol: %s", want)
 		}
@@ -588,6 +588,60 @@ func TestLanguageConfigAndSelector(t *testing.T) {
 	for _, want := range []string{"langSelect", "sLanguage", "I18N_HU", "Deutsch", "Polski", "中文", "Русский", "日本語"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("hianyzik az oldalbol: %s", want)
+		}
+	}
+}
+
+func TestFreeLimits(t *testing.T) {
+	old := defaultConfig()
+	if len(old.Pages) > freeMaxPages || countButtons(old) > freeMaxButtons {
+		t.Fatalf("alapkonfig tullepi a free limitet: %d oldal, %d gomb", len(old.Pages), countButtons(old))
+	}
+	if err := validateFreeLimits(old, old); err != nil {
+		t.Fatalf("valtozatlan konfig elutasitva: %v", err)
+	}
+	// 5. oldal hozzaadasa tilos
+	next := defaultConfig()
+	next.Pages["extra"] = Page{Title: "Extra", Buttons: map[string]Button{}}
+	if err := validateFreeLimits(old, next); err == nil {
+		t.Fatal("5. oldalt engedett")
+	}
+	// meglevo 5 oldal grandfathered: valtozatlanul mentheto, de 6. nem
+	if err := validateFreeLimits(next, next); err != nil {
+		t.Fatalf("grandfathered oldalak elutasitva: %v", err)
+	}
+	six := next
+	six.Pages = map[string]Page{}
+	for k, v := range next.Pages {
+		six.Pages[k] = v
+	}
+	six.Pages["extra2"] = Page{Title: "Extra2", Buttons: map[string]Button{}}
+	if err := validateFreeLimits(next, six); err == nil {
+		t.Fatal("6. oldalt engedett grandfathered felett")
+	}
+	// uj webhook, ikon kep es custom tema tilos
+	for name, mutate := range map[string]func(*Config){
+		"webhook": func(c *Config) {
+			pg := c.Pages[c.ActivePage]
+			pg.Buttons["0"] = Button{Label: "W", Color: "#3e63dd", Mode: "webhook", URL: "http://127.0.0.1/hook", Method: "POST"}
+			c.Pages[c.ActivePage] = pg
+		},
+		"icon_image": func(c *Config) {
+			pg := c.Pages[c.ActivePage]
+			b := pg.Buttons["0"]
+			b.IconImage = "data:image/png;base64,iVBORw0KGgo="
+			pg.Buttons["0"] = b
+			c.Pages[c.ActivePage] = pg
+		},
+		"custom_theme": func(c *Config) { c.Theme.Preset = "custom" },
+	} {
+		c := defaultConfig()
+		mutate(&c)
+		if err := validateFreeLimits(old, c); err == nil {
+			t.Fatalf("uj Pro funkcio engedve: %s", name)
+		}
+		if err := validateFreeLimits(c, c); err != nil {
+			t.Fatalf("meglevo Pro funkcio elutasitva (%s): %v", name, err)
 		}
 	}
 }
