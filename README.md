@@ -198,3 +198,7 @@ The free version includes full OBS control, hotkeys, media keys, all 12 interfac
 A **Pro** version is planned later with unlimited pages/buttons, custom design colors, custom icon images and webhook/automation buttons. Existing setups keep working; Pro features are marked "coming soon" in the app.
 
 Az ingyenes verzió legfeljebb 4 oldalt és 32 gombot tartalmaz, előre elkészített témákkal és beépített ikonokkal. A Pro verzió később korlátlan oldalt/gombot, egyedi designt, saját ikonképeket és webhook gombokat ad majd.
+
+## Code signing policy
+
+Free code signing provided by SignPath.io, certificate by SignPath Foundation. See [CODE_SIGNING.md](CODE_SIGNING.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
