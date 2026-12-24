@@ -1,0 +1,42 @@
+name: Build Windows EXE and Linux
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: true
+      - name: Test
+        run: go test ./... -count=1
+      - name: Build Windows exe (no console window)
+        run: |
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-H=windowsgui -s -w" -o StreamDeckOBS.exe .
+      - name: Build Linux binary
+        run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o stream-deck-linux .
+          chmod +x stream-deck-linux
+      - name: Prepare package
+        run: |
+          mkdir -p package/assets
+          cp StreamDeckOBS.exe stream-deck-linux package/
+          cp StreamDeck.vbs Stop_StreamDeck.vbs Create_Desktop_Shortcut.vbs install_linux_desktop.sh package/
+          cp stream_config.example.json package/stream_config.json
+          cp secrets.example.json README.md package/
+          cp assets/stream-deck.ico assets/stream-deck.png package/assets/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StreamDeckOBS-windows-linux
+          path: package/
+          if-no-files-found: error
