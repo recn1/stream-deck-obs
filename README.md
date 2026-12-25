@@ -1,195 +1,96 @@
-# Stream Deck OBS — ingyenes, nyílt forráskódú Stream Deck
+# Stream Deck OBS — free, open-source Stream Deck for OBS Studio
 
-🌐 [English](README.md) · [Magyar](README.md) · [Deutsch](docs/README.de.md) · [Polski](docs/README.pl.md) · [中文](docs/README.zh.md) · [Русский](docs/README.ru.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Português](docs/README.pt.md) · [Italiano](docs/README.it.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
+🌐 [English](README.md) · [Magyar](docs/README.hu.md) · [Deutsch](docs/README.de.md) · [Polski](docs/README.pl.md) · [中文](docs/README.zh.md) · [Русский](docs/README.ru.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [Português](docs/README.pt.md) · [Italiano](docs/README.it.md) · [日本語](docs/README.ja.md) · [한국어](docs/README.ko.md)
 
-**Free and open-source Stream Deck for OBS Studio.** Turn any tablet into a stream deck: control OBS scenes, streaming, recording, microphone and hotkeys from your PC or tablet. Windows and Linux, no Python required, MIT licensed.
+**Turn any tablet into a free Stream Deck for OBS Studio.** Control OBS scenes, streaming, recording, microphone and hotkeys from your PC or tablet. Windows and Linux, no Python required, MIT licensed.
 
-Helyi, magyar nyelvű Stream Deck Windows PC-hez, Linuxhoz és tablethez. Alapból natív programként fut: Windowson `StreamDeckOBS.exe`, Linuxon `stream-deck-linux`. Python nem kell hozzá. A PC-s ablak és a tablet **pontosan ugyanazt a 960×540-es felületet** használja: tableten a teljes design arányosan skálázódik a képernyőhöz, nem készül külön mobilos elrendezés.
+The PC window and the tablet use **exactly the same 960×540 interface**: on a tablet the whole design scales proportionally to the screen, there is no separate mobile layout.
 
-## Mit tud?
+## Download
 
-- OBS Studio vezérlés WebSocket 5.x kapcsolaton:
-  - stream és felvétel start/stop,
-  - jelenetváltás,
-  - mikrofon/forrás némítás,
-  - Replay Buffer mentés,
-  - élő állapot: LIVE, REC, aktuális jelenet és némított forrás.
-- Windows hotkeyek és médigombok.
-- Engedélyezett Windows programok indítása (Jegyzettömb, Számológép, Fájlkezelő stb.).
-- Weboldal megnyitása a PC-n.
-- Webhook hívás, opcionális Bearer titokkal.
-- **12 nyelvű felület** automatikus felismeréssel: magyar, angol, német, lengyel, kínai, orosz, spanyol, francia, portugál, olasz, japán, koreai. A nyelv a fejlécben egy kattintással váltható.
-- Indításkor **automatikusan megnyitja az OBS-t**, ha még nem fut.
-- **Egyedi design**: témák (Sötét, Neon, Óceán, Naplemente, Világos), saját színek, lekerekítés, ikon- és feliratméret.
-- **Ikonok minden gombon**: 37 beépített ikon, ikon színe, vagy **saját kép feltöltése** ikonként.
-- Gombok **hozzáadása és törlése** egy kattintással szerkesztő módban, több oldal, sor/oszlop beállítás.
-- OBS jelenetek és források listából választhatók szerkesztéskor.
-- Veszélyes műveleteknél opcionális megerősítés.
-- Tablet párosítás tokennel; a helyi hálózaton nem elég csak ismerni a címet.
-- Konzol- és PowerShell-ablak nélküli indítás.
-- Naplófájl hibakereséshez: `logs/stream_deck.log`.
+Get the latest release from the [Releases page](https://github.com/recn1/stream-deck-obs/releases/latest), unzip it, and run `StreamDeckOBS.exe` on Windows or `stream-deck-linux` on Linux. No console or PowerShell window opens.
 
-## Gyors indítás Windowson
+## Features
 
-1. Csomagold ki a zipet.
-2. Indítsd a **`StreamDeckOBS.exe`** fájlt dupla kattintással. Nem kell Python, nem nyílik konzol- vagy PowerShell-ablak.
-3. Opcionálisan futtasd a `Create_Desktop_Shortcut.vbs` fájlt asztali parancsikonhoz.
-4. Leállítás: zárd be a PC-s ablakot, vagy futtasd a `Stop_StreamDeck.vbs` fájlt.
+- OBS Studio control over WebSocket 5.x:
+  - start/stop streaming and recording,
+  - scene switching,
+  - mute microphone/sources,
+  - save the Replay Buffer,
+  - live status: LIVE, REC, current scene and muted sources.
+- Windows hotkeys and media keys.
+- Launch allow-listed Windows programs (Notepad, Calculator, File Explorer, etc.).
+- Open a website on the PC.
+- **12 interface languages** with automatic detection: English, Hungarian, German, Polish, Chinese, Russian, Spanish, French, Portuguese, Italian, Japanese and Korean. Switch language with one click in the header.
+- **Auto-launches OBS** on startup if it is not running yet.
+- **Design themes** (Dark, Neon, Ocean, Sunset, Light), corner rounding, icon and label sizes.
+- **Icons on every button**: 37 built-in icons with icon colors.
+- Add and delete buttons with one click in edit mode, multiple pages, row/column settings.
+- OBS scenes and sources are selectable from a list while editing.
+- Optional confirmation for dangerous actions.
+- Tablet pairing with a 6-digit code; knowing the address on the local network is not enough.
+- Log file for troubleshooting: `logs/stream_deck.log`.
 
-Ha már fut egy példány, a második indítás nem indít még egy szervert, csak előhozza a felületet.
+## Quick start on Windows
 
-## Gyors indítás Linuxon
+1. Unzip the release.
+2. Double-click **`StreamDeckOBS.exe`**. No Python needed, no console or PowerShell window.
+3. Optionally run `Create_Desktop_Shortcut.vbs` for a desktop shortcut.
+4. To stop: close the PC window, or run `Stop_StreamDeck.vbs`.
 
-```bash
+If an instance is already running, starting it again does not start a second server, it just brings the interface forward.
+
+## Quick start on Linux
+
+```
 chmod +x stream-deck-linux
 ./stream-deck-linux
 ```
 
-Asztali indítóhoz:
+Desktop launcher: `./install_linux_desktop.sh`
 
-```bash
-./install_linux_desktop.sh
-```
+On Linux the OBS, website and program-launcher buttons work. Hotkey/media buttons need `xdotool` under X11 (`sudo apt install xdotool`); under Wayland global key sending is restricted by the system, so OBS buttons are recommended there.
 
-Linuxon az OBS, webhook, weboldal és programindító gombok működnek. A hotkey/média gombokhoz X11 alatt `xdotool` szükséges:
+## Connecting a tablet
 
-```bash
-sudo apt install xdotool
-```
+1. Put the PC and the tablet on the same Wi-Fi network.
+2. Open **Settings** in the PC Stream Deck.
+3. On the tablet, open the PC's address in a browser (for example `http://192.168.1.10:5000`) and enter the **6-digit pairing code** shown in Settings. The code is valid for 10 minutes.
+4. Or copy the **Tablet pairing address** field and open that on the tablet.
 
-Wayland alatt a globális billentyűküldést a rendszer korlátozza; ilyenkor az OBS gombok ajánlottak.
+The pairing address contains a token. Do not share it and do not put it on GitHub. The tablet then keeps the pairing in a cookie.
 
-## Tablet csatlakoztatása
+If the tablet cannot reach the PC, the Windows firewall is probably blocking it. Allow `StreamDeckOBS.exe` on **private networks** only, never on public networks.
 
-1. A PC és a tablet legyen ugyanazon a Wi-Fi hálózaton.
-2. A PC-s Stream Deckben nyisd meg a **Beállítások** részt.
-3. A tableten nyisd meg a PC címét a böngészőben (például `http://192.168.1.10:5000`), és írd be a Beállításokban látható **6 jegyű párosító kódot**. A kód 10 percig érvényes.
-4. Vagy másold ki a **Tablet párosító címe** mezőt, és nyisd meg azt a tableten.
+In landscape the interface fills the tablet. In portrait the same design appears smaller, centered.
 
-A párosító cím tokent tartalmaz. Ne oszd meg mással, és ne tedd fel GitHubra. A tablet ezután sütiben őrzi a párosítást.
+## OBS setup
 
-Ha a tablet nem éri el a PC-t, a Windows tűzfal valószínűleg kérdezett vagy blokkol. Engedélyezd a `StreamDeckOBS.exe` számára a **magánhálózati** elérést. Nyilvános hálózaton ne engedélyezd.
+1. OBS Studio → **Tools → WebSocket Server Settings**.
+2. Enable the server. Default port: `4455`.
+3. If you set a password in OBS, copy it into the `obs_password` field of `secrets.json` in the project folder.
+4. Scene and source names must match exactly what OBS shows, for example `Game`, `Chat`, `BRB`, `Mic/Aux`.
 
-Fekvő tájolásban a felület kitölti a tabletet. Álló tájolásban ugyanaz a design kisebb méretben, középre igazítva jelenik meg.
+`secrets.json` is created automatically on first start. Example: `secrets.example.json`. The real `secrets.json`, `obs_secrets.json` and `stream_config.json` files are excluded from GitHub uploads by `.gitignore`.
 
-## OBS beállítása
+## Editing buttons
 
-1. OBS Studio → **Eszközök → WebSocket Server Settings**.
-2. Kapcsold be a szervert. Az alap port: `4455`.
-3. Ha jelszót állítasz be az OBS-ben, másold a projekt mappájában lévő `secrets.json` fájl `obs_password` mezőjébe.
-4. A jelenet- és forrásneveknek pontosan egyezniük kell az OBS-ben látható nevekkel, például `Játék`, `Chat`, `BRB`, `Mic/Aux`.
+In the interface: **Edit** button → click a button → set label, color and mode → Save. Under **Settings** you can change the grid size, OBS host/port and the current page name, and create new pages. The configuration file is `stream_config.json`; `stream_config.example.json` is the sample meant for GitHub.
 
-A `secrets.json` első indításkor automatikusan létrejön. Példa: `secrets.example.json`.
+## Build from source
 
-```json
-{
-  "admin_token": "automatikusan generált párosító token",
-  "obs_password": "az OBS WebSocket jelszava, ha van",
-  "ha_main": "opcionális webhook titok"
-}
-```
+The native version is written in Go, so the Windows exe and the Linux binary come from the same source: `build_windows.bat` on Windows, `./build_linux.sh` on Linux. The Windows exe is built with the GUI subsystem (`-H=windowsgui`), so no console window opens.
 
-A valódi `secrets.json`, `obs_secrets.json` és `stream_config.json` fájlokat a `.gitignore` kizárja a GitHub feltöltésből.
+On GitHub, the **Build Windows EXE and Linux** workflow can be started manually and produces both binaries as downloadable artifacts. Tests: `go vet ./...` and `go test ./... -count=1`.
 
-## Gombok szerkesztése
+## Security
 
-A felületen:
-
-1. **Szerkesztés** gomb.
-2. Koppints/kattints egy gombra.
-3. Állítsd be a feliratot, színt és módot.
-4. Mentés.
-
-A **Beállítások** alatt módosítható a rács mérete, az OBS host/port, az aktuális oldal neve, és új oldal is létrehozható.
-
-A konfiguráció fájlja: `stream_config.json`. A GitHubra szánt minta: `stream_config.example.json`.
-
-## Build forrásból
-
-A natív változat Go nyelven készült, ezért ugyanabból a forrásból készül a Windows exe és a Linux bináris.
-
-Windows exe:
-
-```bat
-build_windows.bat
-```
-
-Linux bináris:
-
-```bash
-./build_linux.sh
-```
-
-A Windows exe GUI alrendszerrel készül (`-H=windowsgui`), tehát indításkor nem nyílik konzolablak. A `stream_config.json` és `secrets.json` a program mellett marad, így továbbra is szerkeszthető.
-
-GitHubon a **Build Windows EXE and Linux** workflow kézzel indítható, és letölthető artifactként elkészíti mindkét binárist.
-
-## Fejlesztés és tesztek
-
-```bash
-go vet ./...
-go test ./... -count=1
-```
-
-Csak szerver, ablak nélkül:
-
-```bash
-./stream-deck-linux --server-only
-# Windowson: StreamDeckOBS.exe --server-only
-```
-
-Böngészős PC-felület:
-
-```bash
-./stream-deck-linux --browser
-```
-
-Leállítás parancssorból:
-
-```bash
-./stream-deck-linux --stop
-```
-
-A régi Python változat (`stream_deck.py`) megmaradt tartaléknak, de az alapértelmezett és ajánlott indítás a natív exe/bináris.
-
-## Biztonság
-
-- A PC-s felület helyben, `127.0.0.1`-ről token nélkül működik.
-- Tabletről és más helyi hálózati eszközről párosító token kell.
-- A tokenes párosító cím csak a PC-s ablakban kérhető le.
-- Módosító kéréseknél külön kliensfejléc is szükséges, így egy véletlen weboldal nem tud gombot nyomni a háttérben.
-- Programindításnál csak rögzített engedélylista használható, tetszőleges parancs nem adható meg a felületről.
-- A webhook titka nem kerül vissza a böngészőbe és nem íródik naplóba.
-- Ne tedd ki a szervert közvetlenül az internetre porttovábbítással.
-
-## Fájlok
-
-| Fájl | Szerep |
-|---|---|
-| `StreamDeckOBS.exe` | Windows program, dupla kattintással indul |
-| `stream-deck-linux` | Linux program |
-| `main.go`, `platform_*.go` | A natív alkalmazás forrása |
-| `stream_deck.py` | Régi Python tartalék változat |
-| `StreamDeck.vbs` | Konzol nélküli indítás |
-| `Stop_StreamDeck.vbs` | Leállítás ablak nélkül |
-| `build_windows.bat` / `build_linux.sh` | Build forrásból (csak fejlesztéshez) |
-| `Create_Desktop_Shortcut.vbs` | Asztali parancsikon |
-| `stream_config.example.json` | GitHubra tehető minta-konfiguráció |
-| `secrets.example.json` | Titkok mintája, valódi értékek nélkül |
-| `tests/` | Automatikus tesztek |
-| `.github/workflows/` | GitHub Actions tesztek és Windows exe build |
-
-## Hibakeresés
-
-- **Nem indul:** nézd meg a `logs/stream_deck.log` fájlt. Windowson a WebView2 futtatókörnyezet hiánya esetén a program böngészős app-ablakra vált; ha az sem nyílik, a hibaüzenet megadja a helyi címet.
-- **Port foglalt:** a Beállításokban válassz másik szerverportot, majd indítsd újra.
-- **OBS offline:** ellenőrizd, hogy az OBS fut, a WebSocket szerver be van kapcsolva, a port `4455`, és a jelszó egyezik.
-- **Tablet nem csatlakozik:** azonos Wi-Fi, Windows tűzfal magánhálózati engedély, és a PC-s Beállításokból másolt párosító cím kell.
-- **Hotkey nem működik:** egyes játékok rendszergazdaként futnak; ilyenkor a Stream Decket is rendszergazdaként kell indítani, különben a Windows blokkolhatja a billentyűküldést.
-
-## Licenc
-
-MIT licenc: ingyen használható, módosítható és terjeszthető. Részletek a [LICENSE](LICENSE) fájlban.
+- The PC interface works locally from `127.0.0.1` without a token.
+- Tablets and other local-network devices need the pairing token.
+- The token pairing address can only be retrieved in the PC window.
+- Modifying requests also require a separate client header, so a random website cannot press buttons in the background.
+- Program launching uses a fixed allow-list; arbitrary commands cannot be entered from the interface.
+- Do not expose the server directly to the internet with port forwarding.
 
 ## Free vs Pro (planned)
 
@@ -197,7 +98,9 @@ The free version includes full OBS control, hotkeys, media keys, all 12 interfac
 
 A **Pro** version is planned later with unlimited pages/buttons, custom design colors, custom icon images and webhook/automation buttons. Existing setups keep working; Pro features are marked "coming soon" in the app.
 
-Az ingyenes verzió legfeljebb 4 oldalt és 32 gombot tartalmaz, előre elkészített témákkal és beépített ikonokkal. A Pro verzió később korlátlan oldalt/gombot, egyedi designt, saját ikonképeket és webhook gombokat ad majd.
+## License
+
+MIT license: free to use, modify and distribute. See the [LICENSE](LICENSE) file.
 
 ## Code signing policy
 
