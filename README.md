@@ -105,3 +105,5 @@ MIT license: free to use, modify and distribute. See the [LICENSE](LICENSE) file
 ## Code signing policy
 
 Free code signing provided by SignPath.io, certificate by SignPath Foundation. See [CODE_SIGNING.md](CODE_SIGNING.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
+
+> **Using a phone instead of a tablet, or want Discord / TeamSpeak / Streamlabs buttons too?** Check out [TapDeck](https://github.com/recn1/tapdeck) — my other free, open-source deck, with QR pairing and its own desktop window.
