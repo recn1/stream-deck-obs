@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const version = "1.5.0"
+const version = "1.5.1"
 
 // Ingyenes verzió korlátai; a Pro verzió ezeket oldja majd fel.
 const (
@@ -100,8 +100,8 @@ type Theme struct {
 
 func defaultTheme() Theme {
 	return Theme{
-		Preset: "dark", Background: "#07090f", Stage: "#0b0d12", Tile: "#171c28",
-		Accent: "#3e63dd", Text: "#f3f6fc", Radius: 16, IconSize: 36, LabelSize: 19,
+		Preset: "premium", Background: "#02090b", Stage: "#04141a", Tile: "#0a2027",
+		Accent: "#d4af6a", Text: "#f2ead8", Radius: 14, IconSize: 36, LabelSize: 19,
 	}
 }
 
